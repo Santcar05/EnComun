@@ -9,7 +9,8 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
     super({
       adapter: new PrismaPg({
         connectionString: loadEnv().DATABASE_URL,
-        connectionTimeoutMillis: 3000,
+        // Una base gratuita en la nube "se duerme" sin uso; la primera conexión tras despertar puede tardar varios segundos.
+        connectionTimeoutMillis: 10_000,
       }),
     });
   }
