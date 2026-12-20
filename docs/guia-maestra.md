@@ -268,3 +268,65 @@ error de red como cierre de sesión; permitir que el deudor acepte su propio acu
 - Un acreedor sin cuenta no puede aceptar; hay que invitarlo primero.
 - Las disputas no tienen hilo de comentarios: se abre una, se resuelve o se retira.
 - La suma de acuerdos abiertos de una persona puede superar su deuda, porque cada propuesta se valida por separado.
+
+## Capítulo 5. Votaciones ponderadas y uso exclusivo
+
+### Teoría
+- **Votar por partes, no por cabezas:** en una comunidad el voto pesa lo que pesa la cuota. Con partes 1/2, 1/4 y
+  1/4, quien tiene la mitad no basta para una mayoría simple (la mitad no es *más* de la mitad).
+- **Umbrales exactos:** se comparan fracciones multiplicando en cruz con `BigInt`. "Más de" y "al menos" son
+  comparaciones distintas (`>` y `≥`); confundirlas es el error clásico en votaciones.
+- **Decidir antes de tiempo:** una votación se aprueba en cuanto los votos a favor alcanzan el umbral, y se rechaza en
+  cuanto lo máximo que aún podría sumar a favor (todo menos lo que votó en contra o se abstuvo) ya no lo alcanza.
+  No hace falta esperar al último votante.
+- **Congelar el peso:** el reparto vigente al abrir la propuesta se copia a su propia tabla. Una decisión se mide con
+  las reglas con que empezó, igual que el libro conserva el reparto de cada movimiento.
+- **Estado derivado:** "abierta, aprobada, rechazada o vencida" no se guarda; se calcula con los votos y la fecha.
+  Una propuesta decidida sigue decidida aunque pase el plazo.
+- **Votar y cerrar sin carreras:** votar toma el mismo bloqueo del bien que usan los movimientos; así nadie cuela un
+  voto después de que la votación se decidió.
+- **Reutilizar el libro:** el uso exclusivo no inventa un mecanismo de cobro; cada mes es una renta del libro, con su
+  reparto exacto, su idempotencia (`uso:<id>:<fecha>`) y la posibilidad de reversarla.
+- **Generación bajo demanda, no con cron:** "cobrar los meses pendientes" calcula qué fechas faltan y es seguro
+  repetirlo. Un cron sería un proceso más; esto funciona aunque el servidor haya estado apagado un mes.
+- **Fechas sin sorpresas:** cada fecha de cobro se calcula desde la de inicio (`inicio + k meses`), no desde la
+  anterior; así un 31 de enero da 28 de febrero y vuelve al 31 de marzo.
+
+### Dónde verlo
+| Concepto | Archivo |
+|---|---|
+| Umbrales y decisión anticipada | `api/src/dominio/votacion.ts` y su prueba |
+| Peso congelado y bloqueo al votar | `api/src/decisiones/votaciones.service.ts` |
+| Fechas de cobro | `api/src/dominio/cobros.ts` |
+| Cobro del uso reutilizando el libro | `api/src/decisiones/usos.service.ts` (`liquidar`) |
+| `CHECK` de datos de uso por tipo | `api/prisma/migrations/*_decisiones/migration.sql` |
+| Barra de votos con la meta | `web/src/decisiones/BarraVotos.tsx` |
+
+### Ejercicios
+1. Con partes 1/3, 1/3, 1/6 y 1/6, ¿puede aprobar una mayoría simple alguien con 1/3? ¿Y dos personas con 1/3 y 1/6?
+2. Abre una propuesta, cambia el reparto y vota. ¿Cuánto vale tu voto? ¿Por qué?
+3. Cobra el uso exclusivo dos veces seguidas y mira el libro: ¿cuántos movimientos hay?
+4. Reversa un mes cobrado y vuelve a cobrar. ¿Se vuelve a generar? (Respuesta en las limitaciones.)
+
+### Preguntas de entrevista
+- **¿Cómo evitas que alguien vote después de que la votación se decidió?** Con un bloqueo de fila por bien en la misma
+  transacción que revisa el estado y escribe el voto.
+- **¿Por qué calcular el resultado en vez de guardarlo?** Depende de votos que pueden cambiar mientras está abierta y del
+  calendario. Guardar el resultado exigiría mantenerlo sincronizado.
+- **¿Por qué no un cron para los cobros?** Un cron es otro proceso que falla en silencio. Un cálculo idempotente "a lo
+  que falte" se recupera solo y se puede probar sin tocar el reloj.
+- **¿Qué significa que una operación sea idempotente aquí?** Que repetirla, o ejecutarla desde dos pestañas, deja el
+  mismo estado: cada mes tiene su propia clave y la base impide duplicarla.
+- **¿Por qué `>` para la mayoría simple y `≥` para dos tercios?** "Mayoría simple" es más de la mitad; con exactamente la
+  mitad hay empate. "Dos tercios" se cumple en el umbral.
+
+### Errores comunes
+Contar personas en vez de partes; confundir `>` con `≥`; recalcular el peso con el reparto actual; guardar un estado que
+puede derivarse; programar tareas periódicas cuando basta con un cálculo idempotente.
+
+### Limitaciones conocidas
+- Un mes cobrado y luego reversado **no se vuelve a cobrar**: su clave de idempotencia ya existe. Corregirlo exige
+  registrar a mano la renta correcta. Es deliberado, pero conviene avisarlo en la pantalla.
+- No hay prorrateo de meses parciales ni ajuste anual del canon.
+- La votación no tiene delegación ni voto por poder, y no se puede cancelar una vez abierta.
+- Aprobar una venta no la ejecuta; es solo constancia.
