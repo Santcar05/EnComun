@@ -1,14 +1,15 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { type Bien, pedir, pedirArchivo } from '../api/cliente.ts';
 import { formatear, leerPesos } from './dinero.ts';
+import { useRefrescarLibro } from './useRefrescarLibro.ts';
 import { repartoVista } from './repartoVista.ts';
 
 type Tipo = 'GASTO' | 'RENTA';
 
 /** Formulario para anotar un gasto o una renta, con vista previa de cómo se reparte antes de guardar. */
 export function Anotar({ casa }: { casa: Bien }) {
-  const cliente = useQueryClient();
+  const refrescar = useRefrescarLibro(casa.id);
   const esAdmin = casa.miRol === 'ADMINISTRADOR';
   const yo = casa.participantes.find((p) => p.soyYo)!;
   const quienes = casa.participantes.filter((p) => p.rol !== 'ASESOR');
@@ -45,10 +46,7 @@ export function Anotar({ casa }: { casa: Bien }) {
         }
       }
     },
-    onSettled: () => {
-      void cliente.invalidateQueries({ queryKey: ['movimientos', casa.id] });
-      void cliente.invalidateQueries({ queryKey: ['saldos', casa.id] });
-    },
+    onSettled: refrescar,
     onSuccess: () => {
       setClave(crypto.randomUUID());
       setValor('');
