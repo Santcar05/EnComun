@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EnComún, boceto A: el libro de la casa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&family=Public+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--papel:#e6ede4;--hoja:#f3f7f0;--tinta:#17293a;--tenue:#4d6170;--raya:#b4c6bb;--rojo:#a8301f;--verde:#1f6a46;
+--sale:cubic-bezier(.23,1,.32,1)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--papel);color:var(--tinta);font:16px/1.55 "Public Sans",sans-serif;font-variant-numeric:tabular-nums}
+.pagina{max-width:1040px;margin:0 auto;padding:32px clamp(16px,5vw,56px) 96px}
+h1,h2,.num{font-family:"Literata",serif}
+h1{font-size:clamp(2.1rem,6vw,3.6rem);line-height:1.02;letter-spacing:-.015em;font-weight:600}
+h2{font-size:1.35rem;font-weight:600;margin:56px 0 12px}
+header p{color:var(--tenue);margin-top:8px}
+nav{display:flex;gap:24px;margin:28px 0 0;border-bottom:3px double var(--tinta)}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 0;font:600 .95rem "Public Sans";color:var(--tenue);cursor:pointer}
+nav button[aria-selected=true]{color:var(--tinta);border-color:var(--rojo)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--rojo);outline-offset:3px}
+.barra{display:grid;margin-top:40px;border:1.5px solid var(--tinta);grid-template-columns:2fr 2fr 1fr 1fr}
+.tramo{padding:12px 12px 14px;border-left:1.5px solid var(--tinta);min-width:0}
+.tramo:first-child{border-left:0}
+.tramo b{display:block;font:600 1.5rem "Literata"}
+.tramo .saldo{display:block;margin-top:26px;font-weight:600;min-height:3.1em}
+.tramo small{color:var(--tenue)}
+.medidor{height:4px;margin-top:8px;background:var(--verde);transform-origin:left;transition:transform .26s var(--sale)}
+.debe .medidor{background:var(--rojo)}
+.debe .saldo{color:var(--rojo)} .recibe .saldo{color:var(--verde)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:.8rem;color:var(--tenue);font-weight:600;border-bottom:1.5px solid var(--tinta);padding:6px 8px}
+td{padding:11px 8px;border-bottom:1px solid var(--raya);vertical-align:baseline}
+th:last-child,td:last-child{text-align:right;border-left:3px double var(--raya);white-space:nowrap}
+.paz li{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid var(--raya);padding:14px 0}
+.paz{list-style:none;padding:0}
+.paz .num{font-size:1.2rem;white-space:nowrap}
+form{display:grid;gap:18px;max-width:460px;margin-top:40px}
+label{display:grid;gap:6px;font-weight:600}
+input,select{font:inherit;color:inherit;background:var(--hoja);border:1.5px solid var(--tinta);border-radius:2px;padding:12px}
+.principal{background:var(--tinta);color:var(--hoja);border:0;border-radius:2px;padding:14px 20px;font:600 1rem "Public Sans";cursor:pointer;transition:transform .14s var(--sale)}
+.principal:active{transform:scale(.97)}
+.previa{border-top:3px double var(--tinta);padding-top:12px;color:var(--tenue)}
+.muestra{margin-top:64px;color:var(--tenue);font-size:.85rem}
+[hidden]{display:none!important}
+@media(max-width:640px){.barra{grid-template-columns:1fr}.tramo{border-left:0;border-top:1.5px solid var(--tinta);display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:baseline}
+.tramo:first-child{border-top:0}.tramo small{justify-self:start}.tramo .saldo{grid-column:1/-1;margin-top:4px}.medidor{grid-column:1/-1}
+td:first-child,th:first-child{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="pagina">
+<header>
+  <h1>La casa de Teusaquillo</h1>
+  <p>Cuatro herederos. Cuentas desde septiembre de 2026.</p>
+</header>
+<nav role="tablist">
+  <button role="tab" data-vista="casa" aria-selected="true">La casa</button>
+  <button role="tab" data-vista="libro" aria-selected="false">Libro</button>
+  <button role="tab" data-vista="registrar" aria-selected="false">Registrar</button>
+</nav>
+<main>
+  <section id="casa">
+    <div class="barra" id="barra"></div>
+    <h2>Para quedar a paz</h2>
+    <ul class="paz" id="paz"></ul>
+  </section>
+  <section id="libro" hidden>
+    <h2>Libro de movimientos</h2>
+    <table><thead><tr><th>Fecha</th><th>Concepto</th><th>Quién</th><th>Valor</th></tr></thead><tbody id="filas"></tbody></table>
+  </section>
+  <section id="registrar" hidden>
+    <form id="form">
+      <label>Qué fue<select name="tipo"><option value="gasto">Un gasto que alguien pagó</option><option value="renta">Una renta que alguien cobró</option></select></label>
+      <label>Concepto<input name="concepto" required placeholder="Recibo del agua"></label>
+      <label>Valor en pesos<input name="pesos" inputmode="numeric" required pattern="[0-9]+" placeholder="250000"></label>
+      <label>Quién<select name="por" id="quien"></select></label>
+      <p class="previa" id="previa">Escribe el valor para ver cómo se reparte.</p>
+      <button class="principal">Anotar en el libro</button>
+    </form>
+  </section>
+</main>
+<p class="muestra">Boceto con datos de muestra. Las personas y la casa son inventadas.</p>
+</div>
+<script src="cuentas.js"></script>
+<script>
+const C = Cuentas, $ = (s) => document.querySelector(s), lista = [...C.movimientos];
+const barra = $("#barra");
+barra.innerHTML = C.personas.map((p) => `<div class="tramo" id="t-${p.id}"><b>${p.n}/${p.d}</b><small>${p.nombre}</small><span class="saldo"></span><div class="medidor"></div></div>`).join("");
+$("#quien").innerHTML = C.personas.map((p) => `<option value="${p.id}">${p.nombre}</option>`).join("");
+const limpio = (t) => t.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+
+function pintar() {
+  const s = C.saldos(lista), tope = Math.max(1, ...Object.values(s).map(Math.abs));
+  for (const p of C.personas) {
+    const t = $("#t-" + p.id), v = s[p.id];
+    t.className = "tramo " + (v < 0 ? "debe" : "recibe");
+    t.querySelector(".saldo").textContent = v === 0 ? "A paz" : (v < 0 ? "Debe " : "Le deben ") + C.plata(v);
+    t.querySelector(".medidor").style.transform = `scaleX(${Math.abs(v) / tope})`;
+  }
+  $("#paz").innerHTML = C.transferencias(s).map((x) => `<li><span>${C.nombre(x.de)} le paga a ${C.nombre(x.a)}</span><span class="num">${C.plata(x.valor)}</span></li>`).join("") || "<li>Nadie debe nada.</li>";
+  $("#filas").innerHTML = lista.map((m) => `<tr><td>${m.fecha}</td><td>${limpio(m.concepto)}</td><td>${C.nombre(m.por)} ${m.tipo === "gasto" ? "pagó" : "cobró"}</td><td>${C.plata(m.pesos)}</td></tr>`).join("");
+}
+function ver(id) {
+  document.querySelectorAll("main section").forEach((x) => (x.hidden = x.id !== id));
+  document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-selected", b.dataset.vista === id));
+}
+document.querySelectorAll("nav button").forEach((b) => (b.onclick = () => ver(b.dataset.vista)));
+$("#form").oninput = (e) => {
+  const pesos = Number(e.currentTarget.pesos.value);
+  $("#previa").textContent = pesos > 0 && Number.isSafeInteger(pesos)
+    ? "Reparto: " + Object.entries(C.repartir(pesos, C.personas)).map(([id, v]) => `${C.nombre(id)} ${C.plata(v)}`).join(", ")
+    : "Escribe el valor para ver cómo se reparte.";
+};
+$("#form").onsubmit = (e) => {
+  e.preventDefault();
+  const f = e.currentTarget;
+  lista.push({ fecha: new Date().toISOString().slice(0, 10), tipo: f.tipo.value, concepto: f.concepto.value, pesos: Number(f.pesos.value), por: f.por.value });
+  f.reset();
+  ver("casa");
+  requestAnimationFrame(pintar);
+};
+pintar();
+</script>
+</body>
+</html>
