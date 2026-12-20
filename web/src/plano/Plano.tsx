@@ -1,11 +1,15 @@
 import { type CSSProperties } from 'react';
+import { formatear } from '../libro/dinero.ts';
 import { distribuir } from './distribuir.ts';
 import { type Fraccion, texto } from './fracciones.ts';
 
 type Persona = { id: string; nombre: string; parte: Fraccion | null; soyYo: boolean };
 
-/** La casa vista desde arriba: cada cuarto ocupa lo que vale la parte de cada heredero. */
-export function Plano({ personas }: { personas: Persona[] }) {
+/**
+ * La casa vista desde arriba: cada cuarto ocupa lo que vale la parte de cada heredero.
+ * Con saldos, el cuarto se llena desde abajo: azul si le deben, ocre si debe.
+ */
+export function Plano({ personas, saldos }: { personas: Persona[]; saldos?: Record<string, number> }) {
   const conParte = personas.filter((p) => p.parte);
   const cuartos = distribuir(conParte.map((p) => ({ id: p.id, peso: p.parte!.numerador / p.parte!.denominador })));
 
@@ -17,30 +21,43 @@ export function Plano({ personas }: { personas: Persona[] }) {
     );
   }
 
+  const mayor = Math.max(1, ...cuartos.map((c) => Math.abs(saldos?.[c.id] ?? 0)));
+
   return (
     <figure className="lamina-plano">
-    <ul className="plano" aria-label="Plano de la casa: el tamaño de cada cuarto es la parte de cada heredero">
-      {cuartos.map((c, i) => {
-        const p = conParte.find((x) => x.id === c.id)!;
-        const estilo = {
-          left: `${c.x * 100}%`,
-          top: `${c.y * 100}%`,
-          width: `${c.ancho * 100}%`,
-          height: `${c.alto * 100}%`,
-          '--i': Math.min(i, 8),
-        } as CSSProperties;
-        return (
-          <li key={c.id} className={p.soyYo ? 'cuarto yo' : 'cuarto'} style={estilo}>
-            <b>{p.nombre}</b>
-            <span className="parte">{texto(p.parte!)}</span>
-          </li>
-        );
-      })}
-    </ul>
-    <figcaption className="rotulo">
-      <span>Planta de partes</span>
-      <span>{cuartos.length} {cuartos.length === 1 ? 'cuarto' : 'cuartos'} · suman 1</span>
-    </figcaption>
+      <ul className="plano" aria-label="Plano de la casa: el tamaño de cada cuarto es la parte de cada heredero">
+        {cuartos.map((c, i) => {
+          const p = conParte.find((x) => x.id === c.id)!;
+          const saldo = saldos?.[c.id];
+          const estilo = {
+            left: `${c.x * 100}%`,
+            top: `${c.y * 100}%`,
+            width: `${c.ancho * 100}%`,
+            height: `${c.alto * 100}%`,
+            '--i': Math.min(i, 8),
+            '--nivel': saldo ? Math.abs(saldo) / mayor : 0,
+          } as CSSProperties;
+          const clase = ['cuarto', p.soyYo && 'yo', saldo && (saldo < 0 ? 'debe' : 'recibe')].filter(Boolean).join(' ');
+          return (
+            <li key={c.id} className={clase} style={estilo}>
+              <span className="relleno" aria-hidden="true" />
+              <b>{p.nombre}</b>
+              <span className="pie">
+                {saldo !== undefined && (
+                  <span className="saldo">{saldo === 0 ? 'A paz' : `${saldo < 0 ? 'Debe' : 'Le deben'} ${formatear(saldo)}`}</span>
+                )}
+                <span className="parte">{texto(p.parte!)}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <figcaption className="rotulo">
+        <span>Planta de partes</span>
+        <span>
+          {cuartos.length} {cuartos.length === 1 ? 'cuarto' : 'cuartos'} · suman 1
+        </span>
+      </figcaption>
     </figure>
   );
 }
