@@ -2,8 +2,8 @@
 
 Cuentas claras entre herederos que comparten un bien: quién pagó, quién cobró y cuánto se deben.
 
-**Estado:** base técnica (etapa 1). La API, la web y la base de datos arrancan; todavía no hay
-funciones para los herederos ni usuarios.
+**Estado:** etapa 3 de 8. Se puede crear una casa, invitar a los herederos, repartir las partes, anotar gastos y
+rentas con soportes, reversarlos y ver quién debe y a quién le deben. Todavía no hay usuarios reales.
 
 ## Arrancar
 
