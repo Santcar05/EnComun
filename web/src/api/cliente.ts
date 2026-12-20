@@ -61,6 +61,15 @@ export type Propuesta = {
   papeletas: Array<{ participanteId: string; nombre: string; peso: Parte; voto: TipoVoto | null }>;
   uso: { ocupanteId: string; canonMensual: number; desde: string; aplicadoId: string | null } | null;
 };
+export type Oferta = {
+  id: string;
+  vendedorId: string;
+  compradorId: string;
+  fraccion: Parte;
+  precio: number;
+  estado: 'PROPUESTA' | 'ACEPTADA' | 'RECHAZADA' | 'CANCELADA';
+  creadaPorId: string;
+};
 export type Uso = {
   id: string;
   propuestaId: string;
