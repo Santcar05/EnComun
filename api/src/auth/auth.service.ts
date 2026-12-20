@@ -1,4 +1,8 @@
-import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -16,14 +20,25 @@ export class AuthService {
     private readonly jwt: JwtService,
   ) {}
 
-  async registrar(datos: { correo: string; nombre: string; clave: string }): Promise<Cuenta> {
+  async registrar(datos: {
+    correo: string;
+    nombre: string;
+    clave: string;
+  }): Promise<Cuenta> {
     try {
       return await this.prisma.usuario.create({
-        data: { correo: datos.correo, nombre: datos.nombre, hashClave: await cifrarClave(datos.clave) },
+        data: {
+          correo: datos.correo,
+          nombre: datos.nombre,
+          hashClave: await cifrarClave(datos.clave),
+        },
         select: { id: true, correo: true, nombre: true },
       });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
         throw new ConflictException('Ya existe una cuenta con ese correo');
       }
       throw error;
@@ -32,8 +47,12 @@ export class AuthService {
 
   async entrar(correo: string, clave: string): Promise<Cuenta> {
     const usuario = await this.prisma.usuario.findUnique({ where: { correo } });
-    const correcta = await claveCorrecta(clave, usuario?.hashClave ?? (await this.señuelo));
-    if (!usuario || !correcta) throw new UnauthorizedException('Correo o clave incorrectos');
+    const correcta = await claveCorrecta(
+      clave,
+      usuario?.hashClave ?? (await this.señuelo),
+    );
+    if (!usuario || !correcta)
+      throw new UnauthorizedException('Correo o clave incorrectos');
     return { id: usuario.id, correo: usuario.correo, nombre: usuario.nombre };
   }
 
@@ -42,7 +61,10 @@ export class AuthService {
   }
 
   async cuenta(id: string): Promise<Cuenta> {
-    const usuario = await this.prisma.usuario.findUnique({ where: { id }, select: { id: true, correo: true, nombre: true } });
+    const usuario = await this.prisma.usuario.findUnique({
+      where: { id },
+      select: { id: true, correo: true, nombre: true },
+    });
     if (!usuario) throw new UnauthorizedException();
     return usuario;
   }

@@ -142,3 +142,66 @@ debería ser 404; sumar fracciones con `number`.
 - La invitación se comparte copiando un enlace; no se envía por correo.
 - El límite de intentos es por dirección IP y vive en memoria: con varias instancias haría falta un almacén
   compartido (etapa 7).
+
+## Capítulo 3. El libro: dinero, asientos e idempotencia
+
+### Teoría
+- **Partida doble simplificada:** cada movimiento genera un asiento por persona y todos suman cero. El saldo de
+  alguien es la suma de sus asientos; nadie "tiene" un saldo guardado que pueda quedar desactualizado.
+- **Signo de los saldos:** positivo, le deben; negativo, debe. Un gasto lo paga una persona (+total) y cada parte
+  se descuenta; una renta la cobra una persona (−total, porque es plata de todos) y cada parte se acredita.
+- **Dinero en pesos enteros:** `BigInt` en la base y en el servidor, `number` solo en la respuesta (seguro hasta
+  9×10¹⁵). Nunca decimales: `0.1 + 0.2 !== 0.3`.
+- **Restos mayores:** repartir 100 entre tres no da 33,33. Todos reciben el piso y los pesos que sobran van, uno a
+  uno, a quienes tenían el resto más grande. La suma da exacto y nadie se aparta más de un peso.
+- **El libro no se edita:** un error se corrige con un movimiento REVERSO con los asientos de signo contrario.
+  La base lo impone con triggers; no depende de que el código se porte bien.
+- **Invariante en la base:** un trigger diferido comprueba al confirmar la transacción que los asientos suman cero.
+- **Idempotencia:** el cliente genera una clave por intento. Si la petición llega dos veces (mala señal, doble
+  clic), el servidor devuelve el movimiento ya creado (200) en vez de duplicarlo (201). Con la misma clave pero
+  otros datos responde 409, porque sería un error del cliente.
+- **Concurrencia:** cuatro peticiones iguales a la vez se turnan con un bloqueo de la fila del bien
+  (`SELECT … FOR UPDATE`); la segunda ya encuentra a la primera.
+- **Archivos subidos son entrada hostil:** el tipo se decide por los primeros bytes (PDF, PNG, JPG), no por la
+  extensión ni por lo que diga el cliente; el nombre se limpia; el límite es de 5 MB; se entrega como descarga
+  (`attachment`) con `nosniff` y solo a quienes participan.
+- **Todo límite se prueba en la pila real:** nginx limita por defecto a 1 MB el cuerpo de una petición. Las
+  pruebas con supertest no pasan por nginx; por eso se probó también con la pila completa.
+
+### Dónde verlo
+| Concepto | Archivo |
+|---|---|
+| Restos mayores con enteros grandes | `api/src/dominio/reparto.ts` y su prueba |
+| Asientos, idempotencia y bloqueo | `api/src/libro/libro.service.ts` (`registrar`) |
+| Triggers de inmutabilidad y suma cero | `api/prisma/migrations/*_libro/migration.sql` |
+| Tipo de archivo por contenido | `libro.service.ts` (`tipoPorContenido`) |
+| Descarga segura | `api/src/libro/libro.controller.ts` (`descargar`) |
+| Vista previa del reparto | `web/src/libro/repartoVista.ts` |
+| Plano con saldos | `web/src/plano/Plano.tsx` |
+
+### Ejercicios
+1. Anota un gasto de $100 entre tres tercios. ¿A quién le toca el peso que sobra y por qué a él?
+2. Intenta en `psql` un `UPDATE movimientos SET pesos = 1`. Lee el mensaje y explica quién lo impide.
+3. Envía dos veces el mismo `claveIdempotencia` con `curl`. Compara los códigos 201 y 200.
+4. Sube un `.exe` renombrado como `recibo.pdf`. ¿Por qué lo rechaza?
+
+### Preguntas de entrevista
+- **¿Por qué no guardar el saldo en una columna?** Puede desincronizarse del historial. Con asientos el saldo es
+  una consecuencia y siempre se puede auditar.
+- **¿Cómo evitas cobrar dos veces?** Con una clave de idempotencia generada en el cliente y una restricción
+  única en la base. El bloqueo de fila resuelve las repeticiones simultáneas.
+- **¿Qué hace que un libro contable sea de fiar?** Que nada se borra ni se edita, que cada movimiento cuadra y
+  que esas dos reglas las imponga la base y no solo la aplicación.
+- **¿Qué riesgos tiene recibir archivos?** Tipo falso, nombres con rutas, tamaño, y servirlos de forma que el
+  navegador los ejecute. Se mitiga validando contenido, limpiando el nombre, limitando y entregando como descarga.
+- **¿Qué problema hay en guardar archivos en la base?** Hace crecer y volver lenta la base y las copias de
+  seguridad; para producción se usa almacenamiento de objetos (se anota para la etapa 7).
+
+### Errores comunes
+Calcular el reparto con `number` y decimales; recalcular el pasado con las partes actuales; "arreglar" un
+movimiento editándolo; confiar en el `Content-Type` del cliente; olvidar los límites del proxy.
+
+### Limitaciones conocidas
+- Los soportes se guardan en la base (hasta 5 por movimiento); en producción irían a almacenamiento de objetos.
+- Las disputas, los pagos entre herederos y los acuerdos de pago llegan en la etapa 4.
+- El libro muestra los últimos 200 movimientos; falta paginar.
