@@ -76,8 +76,8 @@ reglas legales con acuerdos de la familia.
 Olvidar el `.js` en los `import`; lanzar promesas sin `await`; exponer el mensaje interno de un error; subir `.env`.
 
 ### Limitación conocida (capítulo 1)
-La imagen de la API conserva las dependencias de desarrollo porque aplica migraciones al arrancar. En la etapa 7
-se separa la migración del arranque y se adelgaza la imagen.
+La primera imagen de la API incluía todas las dependencias de desarrollo. En la etapa 7 se construyó en fases (de 1,08 GB a 816 MB);
+el resto es la CLI de Prisma, que sigue aplicando las migraciones al arrancar. Separarlas en un paso aparte quedó como mejora pendiente.
 
 ## Capítulo 2. Acceso, permisos y participaciones
 
@@ -385,3 +385,56 @@ Calcular dos veces con fórmulas parecidas en vez de una sola; anidar transaccio
 - No hay derecho de preferencia ni avalúo: la compra es un acuerdo entre dos personas.
 - Reversar la venta en el libro no "des-vende" el bien (la fila de venta queda); por ahora se corrige a mano.
 - El PDF muestra los últimos 60 movimientos y no incluye acuerdos de pago, votaciones ni soportes.
+
+## Capítulo 7. Llevarlo a producción sin engañarse
+
+### Teoría
+- **Configuración por entorno, secretos fuera del código:** la API se niega a arrancar sin `JWT_SECRET` de 32 caracteres y sin
+  `DATABASE_URL`. En `render.yaml` el secreto de sesión lo genera la plataforma y la base se pega en el panel; el repositorio no
+  contiene ninguno real. Las claves de `docker-compose.yml` son solo de desarrollo y están marcadas como tales.
+- **Mismo origen para la web y la API:** nginx (en Docker) y los `rewrites` de Vercel reenvían `/api`. Así la cookie de sesión es
+  `HttpOnly; SameSite=Strict; Secure` y no hace falta abrir CORS.
+- **Cabeceras de seguridad:** `Content-Security-Policy` mínima (solo recursos propios y las tipografías de Google),
+  `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy`. Se comprobaron en la pila real y se miró que la web y la documentación de la
+  API siguieran funcionando con la política puesta: una CSP que rompe la aplicación no se queda.
+- **Imágenes de contenedor en fases:** compilar en una fase y ejecutar en otra, sin el compilador ni las pruebas. Bajó de 1,08 GB a
+  816 MB; el resto es la CLI de Prisma que aplica las migraciones al arrancar. El contenedor declara un `HEALTHCHECK`.
+- **Dependencias con vulnerabilidades:** `npm audit --omit=dev` marcó `effect` (una dependencia fija de la CLI de Prisma). En vez de
+  bajar de versión Prisma, `overrides` fuerza la versión corregida de la misma línea (3.22.6) y se comprobó que las migraciones
+  siguen aplicándose. Quedó en 0 vulnerabilidades.
+- **Datos de muestra reproducibles:** `scripts/cargar-demo.mjs` crea una casa por la API pública, sin tocar la base. Sirve para
+  una demostración y también como prueba de humo de un despliegue nuevo.
+- **Lo que no se hizo importa tanto como lo que sí:** no hay prueba de navegador automatizada (Playwright); la interfaz se probó con
+  Testing Library y recorridos manuales. El flujo de CI no se ha ejecutado en GitHub porque el repositorio aún es local.
+
+### Dónde verlo
+| Concepto | Archivo |
+|---|---|
+| Despliegue de la API | `render.yaml`, `api/Dockerfile` |
+| Web y cabeceras | `web/nginx.conf`, `web/vercel.json.ejemplo` |
+| Pasos y límites | `docs/despliegue.md` |
+| Datos de muestra | `scripts/cargar-demo.mjs` |
+| Integración continua | `.github/workflows/ci.yml` |
+
+### Ejercicios
+1. Quita la cabecera `Content-Security-Policy` de nginx y abre la consola del navegador. Luego ponla y rompe a propósito un
+   recurso (por ejemplo, carga una imagen de otro sitio). ¿Qué dice el navegador?
+2. Arranca la API sin `JWT_SECRET`. ¿Qué mensaje obtienes y por qué es mejor fallar así?
+3. Ejecuta el script de muestra contra la pila local y entra con cada una de las cuatro cuentas.
+4. Busca en `docs/despliegue.md` tres límites del montaje y explica qué harías para cada uno con usuarios reales.
+
+### Preguntas de entrevista
+- **¿Cómo manejas secretos?** Fuera del repositorio; variables de entorno validadas al arrancar; el secreto de sesión generado por la
+  plataforma; las claves de desarrollo, marcadas como tales.
+- **¿Por qué una cookie `HttpOnly` y un único origen en lugar de un token en `localStorage` con CORS?** Un XSS no puede leer la
+  cookie, `SameSite=Strict` frena el CSRF y no hay que abrir CORS.
+- **¿Qué es una CSP y qué riesgo tiene ponerla mal?** Una lista de qué recursos puede cargar la página. Si es demasiado estricta
+  rompe la aplicación; si es demasiado laxa no protege. Se prueba en el navegador real.
+- **¿Qué haces ante una vulnerabilidad en una dependencia transitiva?** Evaluar si el código vulnerable se ejecuta en producción,
+  buscar una versión corregida compatible, forzarla con `overrides` y volver a probar; bajar una versión mayor es el último recurso.
+- **¿Qué cambiarías para escalar?** Almacenamiento de objetos para los soportes, límite de intentos compartido (Redis), migraciones
+  como paso aparte, correo para verificación y recuperación de clave, y pruebas de navegador automatizadas.
+
+### Errores comunes
+Probar solo en `localhost`; ignorar el tamaño de la imagen; copiar una CSP de internet sin probarla; dejar claves reales "temporalmente"
+en el repositorio; llamar "terminado" a lo que nunca corrió en el entorno real.
