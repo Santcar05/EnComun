@@ -26,7 +26,9 @@ const nuevoMovimiento = z.object({
   concepto: z.string().trim().min(1).max(120),
   // Pesos enteros: el servidor nunca recibe decimales de dinero.
   pesos: z.number().int().positive().max(1_000_000_000_000),
-  fecha: z.iso.date().refine((f) => f <= hoyUtc(), 'La fecha no puede ser futura'),
+  fecha: z.iso
+    .date()
+    .refine((f) => f <= hoyUtc(), 'La fecha no puede ser futura'),
   hechoPorId: z.uuid(),
   claveIdempotencia: z.uuid(),
 });
@@ -74,7 +76,9 @@ export class LibroController {
   }
 
   @Post('movimientos/:movimientoId/soportes')
-  @UseInterceptors(FileInterceptor('archivo', { limits: { fileSize: CINCO_MB, files: 1 } }))
+  @UseInterceptors(
+    FileInterceptor('archivo', { limits: { fileSize: CINCO_MB, files: 1 } }),
+  )
   subir(
     @UsuarioId() yo: string,
     @Param('id', IdValido) id: string,

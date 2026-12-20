@@ -1,13 +1,21 @@
 import { sumanUno } from './fracciones.js';
 
-export type ParteReparto = { id: string; numerador: number; denominador: number; orden: number };
+export type ParteReparto = {
+  id: string;
+  numerador: number;
+  denominador: number;
+  orden: number;
+};
 
 /**
  * Reparte `pesos` en proporción a las partes. Todos reciben la parte entera de lo que les toca y los pesos
  * sobrantes van, de uno en uno, a quienes tenían el mayor resto; el empate lo gana quien entró primero.
  * Así la suma da exactamente el monto y nadie se aparta más de un peso de su parte exacta.
  */
-export function repartir(pesos: bigint, partes: ParteReparto[]): Map<string, bigint> {
+export function repartir(
+  pesos: bigint,
+  partes: ParteReparto[],
+): Map<string, bigint> {
   if (pesos <= 0n) throw new Error('El monto debe ser positivo');
   if (!sumanUno(partes)) throw new Error('Las partes no suman 1');
 

@@ -1,10 +1,21 @@
 import { repartir } from './reparto.js';
 
-const parte = (id: string, numerador: number, denominador: number, orden: number) => ({ id, numerador, denominador, orden });
-const suma = (m: Map<string, bigint>) => [...m.values()].reduce((s, v) => s + v, 0n);
+const parte = (
+  id: string,
+  numerador: number,
+  denominador: number,
+  orden: number,
+) => ({ id, numerador, denominador, orden });
+const suma = (m: Map<string, bigint>) =>
+  [...m.values()].reduce((s, v) => s + v, 0n);
 
 describe('repartir', () => {
-  const casa = [parte('marta', 1, 3, 1), parte('julian', 1, 3, 2), parte('ana', 1, 6, 3), parte('diego', 1, 6, 4)];
+  const casa = [
+    parte('marta', 1, 3, 1),
+    parte('julian', 1, 3, 2),
+    parte('ana', 1, 6, 3),
+    parte('diego', 1, 6, 4),
+  ];
 
   it('reparte un millón entre 1/3, 1/3, 1/6 y 1/6 sin perder un peso', () => {
     const r = repartir(1_000_000n, casa);
@@ -19,7 +30,11 @@ describe('repartir', () => {
   });
 
   it('en un empate de restos gana quien entró primero al bien', () => {
-    const r = repartir(100n, [parte('c', 1, 3, 3), parte('a', 1, 3, 1), parte('b', 1, 3, 2)]);
+    const r = repartir(100n, [
+      parte('c', 1, 3, 3),
+      parte('a', 1, 3, 1),
+      parte('b', 1, 3, 2),
+    ]);
     expect(r.get('a')).toBe(34n);
     expect(r.get('b')).toBe(33n);
     expect(r.get('c')).toBe(33n);
@@ -31,13 +46,20 @@ describe('repartir', () => {
   });
 
   it('con un solo dueño le da todo', () => {
-    expect([...repartir(123n, [parte('solo', 1, 1, 1)]).values()]).toEqual([123n]);
+    expect([...repartir(123n, [parte('solo', 1, 1, 1)]).values()]).toEqual([
+      123n,
+    ]);
   });
 
   it('suma siempre el total, para cualquier monto y reparto', () => {
-    const repartos = [casa, [parte('a', 1, 7, 1), parte('b', 2, 7, 2), parte('c', 4, 7, 3)], Array.from({ length: 10 }, (_, i) => parte(`p${i}`, 1, 10, i + 1))];
+    const repartos = [
+      casa,
+      [parte('a', 1, 7, 1), parte('b', 2, 7, 2), parte('c', 4, 7, 3)],
+      Array.from({ length: 10 }, (_, i) => parte(`p${i}`, 1, 10, i + 1)),
+    ];
     for (let pesos = 1n; pesos <= 2000n; pesos += 7n) {
-      for (const partes of repartos) expect(suma(repartir(pesos, partes))).toBe(pesos);
+      for (const partes of repartos)
+        expect(suma(repartir(pesos, partes))).toBe(pesos);
     }
   });
 
