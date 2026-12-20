@@ -4,7 +4,10 @@ describe('loadEnv', () => {
   const url = 'postgresql://u:p@localhost:5433/db';
 
   it('usa el puerto 3000 si no se indica otro', () => {
-    expect(loadEnv({ DATABASE_URL: url })).toEqual({ DATABASE_URL: url, PORT: 3000 });
+    expect(loadEnv({ DATABASE_URL: url })).toEqual({
+      DATABASE_URL: url,
+      PORT: 3000,
+    });
   });
 
   it('convierte el puerto a número', () => {
@@ -16,7 +19,9 @@ describe('loadEnv', () => {
   });
 
   it('rechaza una URL que no es de PostgreSQL', () => {
-    expect(() => loadEnv({ DATABASE_URL: 'mysql://localhost/db' })).toThrow(/DATABASE_URL/);
+    expect(() => loadEnv({ DATABASE_URL: 'mysql://localhost/db' })).toThrow(
+      /DATABASE_URL/,
+    );
   });
 
   it('rechaza un puerto fuera de rango', () => {

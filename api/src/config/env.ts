@@ -8,10 +8,14 @@ const esquema = z.object({
 export type Env = z.infer<typeof esquema>;
 
 /** Valida las variables de entorno al arrancar: mejor fallar aquí que en la primera petición. */
-export function loadEnv(origen: Record<string, string | undefined> = process.env): Env {
+export function loadEnv(
+  origen: Record<string, string | undefined> = process.env,
+): Env {
   const resultado = esquema.safeParse(origen);
   if (!resultado.success) {
-    const detalle = resultado.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
+    const detalle = resultado.error.issues
+      .map((i) => `${i.path.join('.')}: ${i.message}`)
+      .join('; ');
     throw new Error(`Configuración inválida. ${detalle}`);
   }
   return resultado.data;
