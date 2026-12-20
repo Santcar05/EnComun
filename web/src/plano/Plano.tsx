@@ -9,7 +9,7 @@ type Persona = { id: string; nombre: string; parte: Fraccion | null; soyYo: bool
  * La casa vista desde arriba: cada cuarto ocupa lo que vale la parte de cada heredero.
  * Con saldos, el cuarto se llena desde abajo: azul si le deben, ocre si debe.
  */
-export function Plano({ personas, saldos }: { personas: Persona[]; saldos?: Record<string, number> }) {
+export function Plano({ personas, saldos, ocupantes = [] }: { personas: Persona[]; saldos?: Record<string, number>; ocupantes?: string[] }) {
   const conParte = personas.filter((p) => p.parte);
   const cuartos = distribuir(conParte.map((p) => ({ id: p.id, peso: p.parte!.numerador / p.parte!.denominador })));
 
@@ -37,11 +37,15 @@ export function Plano({ personas, saldos }: { personas: Persona[]; saldos?: Reco
             '--i': Math.min(i, 8),
             '--nivel': saldo ? Math.abs(saldo) / mayor : 0,
           } as CSSProperties;
-          const clase = ['cuarto', p.soyYo && 'yo', saldo && (saldo < 0 ? 'debe' : 'recibe')].filter(Boolean).join(' ');
+          const ocupa = ocupantes.includes(c.id);
+          const clase = ['cuarto', p.soyYo && 'yo', ocupa && 'ocupa', saldo && (saldo < 0 ? 'debe' : 'recibe')].filter(Boolean).join(' ');
           return (
             <li key={c.id} className={clase} style={estilo}>
               <span className="relleno" aria-hidden="true" />
-              <b>{p.nombre}</b>
+              <span className="encabezado">
+                <b>{p.nombre}</b>
+                {ocupa && <span className="etiqueta-ocupa">Ocupa la casa</span>}
+              </span>
               <span className="pie">
                 {saldo !== undefined && (
                   <span className="saldo">{saldo === 0 ? 'A paz' : `${saldo < 0 ? 'Debe' : 'Le deben'} ${formatear(saldo)}`}</span>

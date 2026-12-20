@@ -2,8 +2,8 @@
 
 Cuentas claras entre herederos que comparten un bien: quién pagó, quién cobró y cuánto se deben.
 
-**Estado:** etapa 4 de 8. Se puede crear una casa, invitar a los herederos, repartir las partes, anotar gastos y
-rentas con soportes, reversarlos, ver quién debe y a quién le deben, registrar los pagos que dejan todo a paz, disputar un movimiento y pactar pagos en cuotas. Todavía no hay usuarios reales.
+**Estado:** etapa 5 de 8. Se puede crear una casa, invitar a los herederos, repartir las partes, anotar gastos y
+rentas con soportes, reversarlos, ver quién debe y a quién le deben, registrar los pagos que dejan todo a paz, disputar un movimiento pactar pagos en cuotas, votar decisiones ponderadas por participación y compensar el uso exclusivo del bien. Todavía no hay usuarios reales.
 
 ## Arrancar
 

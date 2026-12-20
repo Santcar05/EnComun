@@ -25,3 +25,25 @@ usar la app con un caso real.
 - El dinero va en pesos enteros. Las participaciones son fracciones y deben sumar exactamente 1.
 - Redondeo por restos mayores; en empate, por orden de ingreso al bien.
 - Nada se borra: un error se corrige con un movimiento inverso.
+
+## Votaciones y uso exclusivo (etapa 5)
+La ley civil citada arriba no fija cómo votan los comuneros las decisiones de administración; esto es una decisión
+de diseño de la aplicación, no una regla legal. Los acuerdos reales de una familia pueden ser distintos.
+
+| Mayoría | A favor hace falta | Se rechaza cuando |
+|---|---|---|
+| Simple | más de 1/2 de las partes | lo que aún podría sumar a favor ya no supera 1/2 |
+| Dos tercios | al menos 2/3 de las partes | lo que aún podría sumar ya no llega a 2/3 |
+| Todos | todas las partes | alguien vota en contra o se abstiene |
+
+- El voto pesa la **parte de cada heredero cuando se abrió la propuesta**; cambiar el reparto después no altera una
+  votación en curso.
+- Una abstención cuenta como no apoyo. Una votación decidida no se puede reabrir ni cambiar.
+- Si vence el plazo sin decisión queda "vencida". Mayoría sugerida por tipo (editable): reparar, arrendar y otras,
+  simple; ocupar el bien, dos tercios; vender, todos.
+- Que una propuesta de **vender** se apruebe no vende nada ni obliga a nadie: los arts. 1374 y 2334 del Código Civil
+  siguen permitiendo a cualquier comunero pedir la división o la venta. La app solo deja constancia del acuerdo.
+- **Uso exclusivo:** la compensación es un **acuerdo** de los herederos, no un derecho que la ley fije. Se cobra mes a
+  mes (el mismo día del mes en que empieza) como una renta que el ocupante "cobró" a nombre de todos: queda debiendo el
+  canon menos su propia parte, y los demás reciben la suya. Los meses ya cobrados no se vuelven a cobrar.
+- No hay prorrateo de meses parciales: el primer cobro es el día en que empieza el uso.

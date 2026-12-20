@@ -44,6 +44,34 @@ export type Acuerdo = {
   cuotas: CuotaVista[];
 };
 export type Saldo = { participanteId: string; pesos: number };
+export type TipoPropuesta = 'ARRENDAR' | 'REPARAR' | 'VENDER' | 'USO_EXCLUSIVO' | 'OTRO';
+export type Mayoria = 'SIMPLE' | 'DOS_TERCIOS' | 'UNANIMIDAD';
+export type TipoVoto = 'SI' | 'NO' | 'ABSTENCION';
+export type Propuesta = {
+  id: string;
+  tipo: TipoPropuesta;
+  titulo: string;
+  descripcion: string | null;
+  mayoria: Mayoria;
+  cierra: string;
+  creadaPorId: string;
+  estado: 'ABIERTA' | 'APROBADA' | 'RECHAZADA' | 'VENCIDA';
+  conteo: { si: Parte; no: Parte; abstencion: Parte; pendiente: Parte };
+  miVoto: TipoVoto | null;
+  papeletas: Array<{ participanteId: string; nombre: string; peso: Parte; voto: TipoVoto | null }>;
+  uso: { ocupanteId: string; canonMensual: number; desde: string; aplicadoId: string | null } | null;
+};
+export type Uso = {
+  id: string;
+  propuestaId: string;
+  ocupanteId: string;
+  ocupante: string;
+  canon: number;
+  desde: string;
+  hasta: string | null;
+  cobrosHechos: number;
+  cobrosPendientes: number;
+};
 
 export class ErrorApi extends Error {
   readonly estado: number;

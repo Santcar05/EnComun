@@ -26,7 +26,9 @@ export class Entorno {
     const { AppModule } = await import('../src/app.module.js');
     const { setupApp } = await import('../src/app.setup.js');
     const { PrismaService } = await import('../src/prisma/prisma.service.js');
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
     this.app = setupApp(moduleRef.createNestApplication());
     await this.app.init();
     this.prisma = this.app.get(PrismaService);
@@ -39,46 +41,97 @@ export class Entorno {
 
   async persona(nombre: string): Promise<Agente> {
     const agente = request.agent(this.app.getHttpServer());
-    await agente.post('/api/auth/registro').send({ correo: `a${++this.n}@ejemplo.com`, nombre, clave: 'clave-larga-123' }).expect(201);
+    await agente
+      .post('/api/auth/registro')
+      .send({
+        correo: `a${++this.n}@ejemplo.com`,
+        nombre,
+        clave: 'clave-larga-123',
+      })
+      .expect(201);
     return agente;
   }
 
   /** Casa de Ana (administra) con los herederos dados, ya con sesión abierta para cada uno, y las partes repartidas. */
   async casa(partes: Array<[string, number, number]>) {
     const ana = await this.persona('Ana');
-    const { body } = await ana.post('/api/bienes').send({ nombre: 'Casa', ciudad: 'Bogotá' }).expect(201);
+    const { body } = await ana
+      .post('/api/bienes')
+      .send({ nombre: 'Casa', ciudad: 'Bogotá' })
+      .expect(201);
     const id = body.id as string;
     const url = `/api/bienes/${id}`;
     const ids: Record<string, string> = { Ana: body.participantes[0].id };
     const sesiones: Record<string, Agente> = { Ana: ana };
     for (const [nombre] of partes.filter(([nom]) => nom !== 'Ana')) {
-      const r = await ana.post(`${url}/participantes`).send({ nombre, rol: 'HEREDERO' }).expect(201);
+      const r = await ana
+        .post(`${url}/participantes`)
+        .send({ nombre, rol: 'HEREDERO' })
+        .expect(201);
       ids[nombre] = r.body.id;
       const sesion = await this.persona(nombre);
-      const { body: inv } = await ana.post(`${url}/participantes/${r.body.id}/invitacion`).expect(201);
-      await sesion.post('/api/invitaciones/aceptar').send({ codigo: inv.codigo }).expect(201);
+      const { body: inv } = await ana
+        .post(`${url}/participantes/${r.body.id}/invitacion`)
+        .expect(201);
+      await sesion
+        .post('/api/invitaciones/aceptar')
+        .send({ codigo: inv.codigo })
+        .expect(201);
       sesiones[nombre] = sesion;
     }
     await ana
       .put(`${url}/participaciones`)
-      .send({ partes: partes.map(([nom, numerador, denominador]) => ({ participanteId: ids[nom], numerador, denominador })) })
+      .send({
+        partes: partes.map(([nom, numerador, denominador]) => ({
+          participanteId: ids[nom],
+          numerador,
+          denominador,
+        })),
+      })
       .expect(200);
     return { id, url, ids, ana, sesiones };
   }
 
   hoy = () => new Date().toISOString().slice(0, 10);
-  enDias = (dias: number) => new Date(Date.now() + dias * 86_400_000).toISOString().slice(0, 10);
+  enDias = (dias: number) =>
+    new Date(Date.now() + dias * 86_400_000).toISOString().slice(0, 10);
 
   movimiento(c: Casa, extra: Record<string, unknown> = {}) {
-    return { tipo: 'GASTO', concepto: 'Impuesto predial', pesos: 1000, fecha: this.hoy(), hechoPorId: c.ids.Ana, claveIdempotencia: randomUUID(), ...extra };
+    return {
+      tipo: 'GASTO',
+      concepto: 'Impuesto predial',
+      pesos: 1000,
+      fecha: this.hoy(),
+      hechoPorId: c.ids.Ana,
+      claveIdempotencia: randomUUID(),
+      ...extra,
+    };
   }
 
-  pago(c: Casa, de: string, a: string, pesos: number, extra: Record<string, unknown> = {}) {
-    return this.movimiento(c, { tipo: 'PAGO', concepto: 'Pago', pesos, hechoPorId: c.ids[de], paraId: c.ids[a], ...extra });
+  pago(
+    c: Casa,
+    de: string,
+    a: string,
+    pesos: number,
+    extra: Record<string, unknown> = {},
+  ) {
+    return this.movimiento(c, {
+      tipo: 'PAGO',
+      concepto: 'Pago',
+      pesos,
+      hechoPorId: c.ids[de],
+      paraId: c.ids[a],
+      ...extra,
+    });
   }
 
   async saldos(c: Casa): Promise<Record<string, number>> {
     const { body } = await c.ana.get(`${c.url}/saldos`).expect(200);
-    return Object.fromEntries(body.map((s: { participanteId: string; pesos: number }) => [s.participanteId, s.pesos]));
+    return Object.fromEntries(
+      body.map((s: { participanteId: string; pesos: number }) => [
+        s.participanteId,
+        s.pesos,
+      ]),
+    );
   }
 }

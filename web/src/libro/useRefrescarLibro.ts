@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 export function useRefrescarLibro(bienId: string) {
   const cliente = useQueryClient();
   return () => {
-    for (const clave of ['movimientos', 'saldos', 'transferencias', 'acuerdos']) {
+    for (const clave of ['movimientos', 'saldos', 'transferencias', 'acuerdos', 'propuestas', 'usos']) {
       void cliente.invalidateQueries({ queryKey: [clave, bienId] });
     }
   };

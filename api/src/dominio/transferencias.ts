@@ -7,12 +7,14 @@ export type Transferencia = { de: string; a: string; pesos: bigint };
  * No garantiza el mínimo absoluto (un problema mucho más costoso), pero sí un resultado corto y repetible.
  */
 export function transferir(saldos: SaldoPersona[]): Transferencia[] {
-  if (saldos.reduce((t, s) => t + s.pesos, 0n) !== 0n) throw new Error('Los saldos no suman cero');
+  if (saldos.reduce((t, s) => t + s.pesos, 0n) !== 0n)
+    throw new Error('Los saldos no suman cero');
   const debe = saldos.filter((s) => s.pesos < 0n).map((s) => ({ ...s }));
   const recibe = saldos.filter((s) => s.pesos > 0n).map((s) => ({ ...s }));
   // Mayor monto primero; el desempate por identificador hace el resultado independiente del orden de entrada.
   const orden = (a: SaldoPersona, b: SaldoPersona) => {
-    const d = (a.pesos < 0n ? -a.pesos : a.pesos) - (b.pesos < 0n ? -b.pesos : b.pesos);
+    const d =
+      (a.pesos < 0n ? -a.pesos : a.pesos) - (b.pesos < 0n ? -b.pesos : b.pesos);
     return d !== 0n ? (d > 0n ? -1 : 1) : a.id < b.id ? -1 : 1;
   };
   const resultado: Transferencia[] = [];
