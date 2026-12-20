@@ -2,9 +2,7 @@ import {
   Body,
   Controller,
   Get,
-  NotFoundException,
   Param,
-  ParseUUIDPipe,
   Post,
   Put,
   UseGuards,
@@ -12,6 +10,7 @@ import {
 import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { AuthGuard, UsuarioId } from '../auth/auth.guard.js';
+import { IdValido } from '../comun/id.pipe.js';
 import { ZodPipe } from '../comun/zod.pipe.js';
 import { Rol } from '../generated/prisma/client.js';
 import { BienesService } from './bienes.service.js';
@@ -34,10 +33,7 @@ const reparto = z.object({
 });
 const aceptacion = z.object({ codigo: z.string().min(10).max(100) });
 
-/** Un identificador mal formado se trata como algo que no existe. */
-const Id = new ParseUUIDPipe({
-  exceptionFactory: () => new NotFoundException('No encontramos ese bien'),
-});
+const Id = IdValido;
 
 @ApiTags('bienes')
 @Controller('bienes')
