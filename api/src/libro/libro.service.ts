@@ -7,17 +7,19 @@ import {
 } from '@nestjs/common';
 import { BienesService } from '../bienes/bienes.service.js';
 import { repartir } from '../dominio/reparto.js';
-import { Prisma, Rol, TipoMovimiento } from '../generated/prisma/client.js';
+import { transferir } from '../dominio/transferencias.js';
+import { EstadoAcuerdo, Prisma, Rol, TipoMovimiento } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
-export type NuevoMovimiento = {
-  tipo: 'GASTO' | 'RENTA';
+type Comun = {
   concepto: string;
   pesos: number;
   fecha: string;
   hechoPorId: string;
   claveIdempotencia: string;
 };
+export type NuevoPago = Comun & { tipo: 'PAGO'; paraId: string; cuotaId?: string };
+export type NuevoMovimiento = (Comun & { tipo: 'GASTO' | 'RENTA' }) | NuevoPago;
 
 const MAX_SOPORTES = 5;
 
@@ -94,6 +96,7 @@ export class LibroService {
           previo.tipo === d.tipo &&
           previo.pesos === pesos &&
           previo.hechoPorId === d.hechoPorId &&
+          previo.paraId === (d.tipo === 'PAGO' ? d.paraId : null) &&
           previo.concepto === d.concepto &&
           previo.fecha.getTime() === fecha.getTime();
         if (!igual)
@@ -108,6 +111,10 @@ export class LibroService {
         throw new BadRequestException(
           'Esa persona no participa en este bien o es asesora',
         );
+
+      if (d.tipo === 'PAGO') {
+        return this.registrarPago(tx, bienId, yo.id, pesos, fecha, d);
+      }
 
       const vigentes = await tx.participacion.findMany({
         where: { hasta: null, participante: { bienId } },
@@ -154,6 +161,84 @@ export class LibroService {
     });
   }
 
+  /** Un pago mueve dinero de una persona a otra: no se reparte, solo acerca a ambas a cero. */
+  private async registrarPago(
+    tx: Prisma.TransactionClient,
+    bienId: string,
+    registradoPorId: string,
+    pesos: bigint,
+    fecha: Date,
+    d: NuevoPago,
+  ) {
+    const para = await tx.participante.findFirst({
+      where: { id: d.paraId, bienId, rol: { not: Rol.ASESOR } },
+    });
+    if (!para)
+      throw new BadRequestException(
+        'Quien recibe el pago no participa en este bien o es asesor',
+      );
+    if (d.cuotaId) await this.validarCuota(tx, bienId, d, pesos);
+
+    const mov = await tx.movimiento.create({
+      data: {
+        bienId,
+        tipo: TipoMovimiento.PAGO,
+        pesos,
+        hechoPorId: d.hechoPorId,
+        paraId: d.paraId,
+        registradoPorId,
+        fecha,
+        concepto: d.concepto,
+        claveIdempotencia: d.claveIdempotencia,
+        asientos: {
+          create: [
+            { participanteId: d.hechoPorId, pesos },
+            { participanteId: d.paraId, pesos: -pesos },
+          ],
+        },
+      },
+    });
+    if (d.cuotaId) {
+      await tx.cuota.update({ where: { id: d.cuotaId }, data: { pagoId: mov.id } });
+    }
+    return { movimiento: this.resumir(mov), creado: true };
+  }
+
+  private async validarCuota(
+    tx: Prisma.TransactionClient,
+    bienId: string,
+    d: NuevoPago,
+    pesos: bigint,
+  ) {
+    const cuota = await tx.cuota.findFirst({
+      where: { id: d.cuotaId, acuerdo: { bienId } },
+      include: {
+        acuerdo: true,
+        pago: { include: { reversadoPor: { select: { id: true } } } },
+      },
+    });
+    if (!cuota) throw new NotFoundException('No encontramos esa cuota');
+    if (cuota.acuerdo.estado !== EstadoAcuerdo.VIGENTE)
+      throw new ConflictException('Ese acuerdo no está vigente');
+    if (cuota.acuerdo.deudorId !== d.hechoPorId || cuota.acuerdo.acreedorId !== d.paraId)
+      throw new ConflictException('El pago debe ser del deudor al acreedor del acuerdo');
+    if (cuota.pesos !== pesos)
+      throw new ConflictException('El pago debe ser igual al valor de la cuota');
+    if (cuota.pago && !cuota.pago.reversadoPor)
+      throw new ConflictException('Esa cuota ya está paga');
+  }
+
+  async transferencias(bienId: string, usuarioId: string) {
+    await this.bienes.miembro(bienId, usuarioId);
+    const sumas = await this.prisma.asiento.groupBy({
+      by: ['participanteId'],
+      where: { movimiento: { bienId } },
+      _sum: { pesos: true },
+    });
+    const saldos = sumas.map((x) => ({ id: x.participanteId, pesos: x._sum.pesos ?? 0n }));
+    return transferir(saldos).map((t) => ({ de: t.de, a: t.a, pesos: Number(t.pesos) }));
+  }
+
   async reversar(
     bienId: string,
     usuarioId: string,
@@ -180,6 +265,7 @@ export class LibroService {
           tipo: TipoMovimiento.REVERSO,
           pesos: original.pesos,
           hechoPorId: original.hechoPorId,
+          paraId: original.paraId,
           registradoPorId: yo.id,
           fecha: new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`),
           concepto: `Reverso: ${motivo}`,
@@ -216,6 +302,11 @@ export class LibroService {
         hechoPor: { select: { nombre: true } },
         registradoPor: { select: { nombre: true } },
         reversadoPor: { select: { id: true } },
+        para: { select: { nombre: true } },
+        disputas: {
+          orderBy: { creadaEn: 'asc' },
+          include: { abiertaPor: { select: { nombre: true } } },
+        },
         soportes: {
           select: { id: true, nombre: true, tipo: true, tamano: true },
           orderBy: { creadoEn: 'asc' },
@@ -227,6 +318,15 @@ export class LibroService {
       hechoPor: m.hechoPor.nombre,
       registradoPor: m.registradoPor.nombre,
       registradoPorId: m.registradoPorId,
+      para: m.para?.nombre ?? null,
+      disputas: m.disputas.map((x) => ({
+        id: x.id,
+        estado: x.estado,
+        motivo: x.motivo,
+        resolucion: x.resolucion,
+        abiertaPor: x.abiertaPor.nombre,
+        abiertaPorId: x.abiertaPorId,
+      })),
       estado:
         m.tipo === TipoMovimiento.REVERSO
           ? 'reverso'
@@ -317,6 +417,7 @@ export class LibroService {
     fecha: Date;
     concepto: string;
     hechoPorId: string;
+    paraId: string | null;
   }) {
     return {
       id: m.id,
@@ -325,6 +426,7 @@ export class LibroService {
       fecha: m.fecha.toISOString().slice(0, 10),
       concepto: m.concepto,
       hechoPorId: m.hechoPorId,
+      paraId: m.paraId,
     };
   }
 }

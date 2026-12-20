@@ -21,8 +21,7 @@ import { LibroService } from './libro.service.js';
 
 const hoyUtc = () => new Date().toISOString().slice(0, 10);
 
-const nuevoMovimiento = z.object({
-  tipo: z.enum(['GASTO', 'RENTA']),
+const comun = {
   concepto: z.string().trim().min(1).max(120),
   // Pesos enteros: el servidor nunca recibe decimales de dinero.
   pesos: z.number().int().positive().max(1_000_000_000_000),
@@ -31,7 +30,20 @@ const nuevoMovimiento = z.object({
     .refine((f) => f <= hoyUtc(), 'La fecha no puede ser futura'),
   hechoPorId: z.uuid(),
   claveIdempotencia: z.uuid(),
-});
+};
+// Gastos y rentas no llevan destinatario; un pago siempre lo lleva. .strict() rechaza campos que sobren.
+const nuevoMovimiento = z.discriminatedUnion('tipo', [
+  z.object({ tipo: z.enum(['GASTO', 'RENTA']), ...comun }).strict(),
+  z
+    .object({
+      tipo: z.literal('PAGO'),
+      ...comun,
+      paraId: z.uuid(),
+      cuotaId: z.uuid().optional(),
+    })
+    .strict()
+    .refine((p) => p.paraId !== p.hechoPorId, 'Nadie se paga a sí mismo'),
+]);
 const reverso = z.object({ motivo: z.string().trim().min(1).max(200) });
 
 const CINCO_MB = 5 * 1024 * 1024;
@@ -58,6 +70,11 @@ export class LibroController {
   @Get('movimientos')
   listar(@UsuarioId() yo: string, @Param('id', IdValido) id: string) {
     return this.libro.listar(id, yo);
+  }
+
+  @Get('transferencias')
+  transferencias(@UsuarioId() yo: string, @Param('id', IdValido) id: string) {
+    return this.libro.transferencias(id, yo);
   }
 
   @Get('saldos')
