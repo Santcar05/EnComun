@@ -1,0 +1,56 @@
+/* Dirección "plano de la casa". Los colores se usan por su papel, no por su nombre. */
+:root {
+  --fondo: #dfe5ea;
+  --lamina: #eef2f5;
+  --linea: #1d3c78;
+  --cuadricula: #1d3c7812;
+  --tinta: #14213a;
+  --tenue: #4a5874;
+  --debe: #a53e18;
+  --acento: #f2c230;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+* { box-sizing: border-box; margin: 0; }
+
+body {
+  color: var(--tinta);
+  font: 16px/1.55 'Archivo', system-ui, sans-serif;
+  background-color: var(--fondo);
+  background-image:
+    linear-gradient(var(--cuadricula) 1px, transparent 1px),
+    linear-gradient(90deg, var(--cuadricula) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.saltar { position: absolute; left: -999px; }
+.saltar:focus { left: 16px; top: 16px; background: var(--lamina); padding: 8px 12px; }
+
+.marco { max-width: 1180px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 40px) 80px; }
+.cabecera {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
+  border-bottom: 3px solid var(--linea); padding-bottom: 12px; margin-bottom: clamp(32px, 7vw, 72px);
+}
+.marca { font-stretch: 125%; font-weight: 800; text-transform: uppercase; color: var(--linea); text-decoration: none; }
+
+h1 {
+  font-stretch: 125%; font-weight: 800; text-transform: uppercase; color: var(--linea);
+  font-size: clamp(2rem, 6vw, 4rem); line-height: 1; max-width: 16ch;
+}
+h2 { font-stretch: 110%; font-size: 1.05rem; margin-bottom: 8px; }
+.entrada { color: var(--tenue); font-size: 1.15rem; max-width: 52ch; margin-top: 20px; }
+
+.lamina { background: var(--lamina); border: 1.5px solid var(--linea); padding: 20px; margin-top: 48px; max-width: 460px; }
+
+button {
+  margin-top: 16px; padding: 12px 20px; cursor: pointer;
+  background: var(--acento); color: var(--tinta); border: 1.5px solid var(--tinta);
+  font: 800 1rem 'Archivo', system-ui, sans-serif; font-stretch: 110%;
+  transition: transform 140ms var(--ease-out);
+}
+button:active { transform: scale(0.97); }
+:focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
