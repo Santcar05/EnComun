@@ -7,5 +7,6 @@ import { LibroService } from './libro.service.js';
   imports: [BienesModule],
   controllers: [LibroController],
   providers: [LibroService],
+  exports: [LibroService],
 })
 export class LibroModule {}
