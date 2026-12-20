@@ -47,3 +47,16 @@ de diseño de la aplicación, no una regla legal. Los acuerdos reales de una fam
   mes (el mismo día del mes en que empieza) como una renta que el ocupante "cobró" a nombre de todos: queda debiendo el
   canon menos su propia parte, y los demás reciben la suya. Los meses ya cobrados no se vuelven a cobrar.
 - No hay prorrateo de meses parciales: el primer cobro es el día en que empieza el uso.
+
+## Venta y compra de una parte (etapa 6)
+- **Venta:** solo se registra con una propuesta de tipo *vender* **aprobada**, por quien administra, y una sola vez por bien.
+  Anota en el libro una renta por el precio y, si hay, un gasto por los gastos de venta, ambos a nombre de quien recibe el
+  dinero. A cada heredero le toca *su parte del precio neto, más lo que le deben, menos lo que debe*. La app **no vende ni
+  escritura nada**: es el registro de cuentas entre herederos.
+- **Simulación:** calcula lo mismo sin escribir nada. Las pruebas comprueban que lo simulado y lo que queda en el libro coinciden.
+- **Compra de una parte:** el comprador, el vendedor o quien administra propone; **solo el vendedor acepta**. Al aceptar, en una
+  sola transacción, cambian las partes (el vendedor resta, el comprador suma; si el vendedor queda en 0 sale del reparto) y
+  se registra un pago del comprador al vendedor. Los movimientos y votaciones anteriores conservan las partes con que nacieron.
+- No hay derecho de preferencia de los demás herederos ni avalúo del precio: es un acuerdo entre las dos personas.
+- Las partes resultantes no admiten denominadores mayores de 1.000.000, para que sigan siendo legibles.
+- **Informe en PDF:** estado de cuentas informativo. No reemplaza la asesoría de un abogado ni es prueba legal por sí solo.

@@ -330,3 +330,58 @@ puede derivarse; programar tareas periódicas cuando basta con un cálculo idemp
 - No hay prorrateo de meses parciales ni ajuste anual del canon.
 - La votación no tiene delegación ni voto por poder, y no se puede cancelar una vez abierta.
 - Aprobar una venta no la ejecuta; es solo constancia.
+
+## Capítulo 6. Venta, compra de una parte e informe
+
+### Teoría
+- **Simular y ejecutar con el mismo cálculo:** la simulación y el registro de la venta salen de la misma función
+  (`liquidarVenta`). Una prueba exige que lo que queda en el libro coincida con lo simulado; si algún día difieren, falla.
+- **Reutilizar el libro de nuevo:** vender no crea una tabla de "pagos de la venta". Anota una renta (el precio) y un gasto
+  (los gastos) a nombre de quien recibe el dinero; los saldos y el panel "Para quedar a paz" ya hacen el resto.
+- **Pasos idempotentes en vez de transacción global:** registrar la venta son varias escrituras en distintos servicios. Cada una
+  tiene su clave (`venta:<propuesta>:precio`, `:gastos`), así que repetir la petición después de un fallo la completa sin duplicar.
+- **Transacción cuando hay que cambiar partes:** aceptar una compra cambia las partes, el estado de la oferta y escribe un pago.
+  Aquí sí va todo en una transacción con el bien bloqueado: o pasa todo o no pasa nada. Para eso el registro del pago se expuso
+  como método que recibe la transacción (`registrarPago(tx, …)`), en lugar de abrir otra y bloquearse a sí mismo.
+- **Aritmética exacta de fracciones:** sumar y restar partes con `BigInt` y simplificar con el máximo común divisor; el resultado
+  debe seguir sumando exactamente 1.
+- **Máquina de estados de la oferta:** `PROPUESTA → ACEPTADA | RECHAZADA | CANCELADA`, con la condición de estado dentro del
+  `UPDATE`. Dos aceptaciones simultáneas: una gana y la otra recibe 409.
+- **Documentos generados:** el PDF se arma en el servidor y se entrega como descarga (`attachment`, `nosniff`, sin caché), solo a
+  quienes participan. Se probó con el archivo real: un error de posición (el cursor se quedaba en la columna de importes)
+  solo se vio mirando las coordenadas del texto, no con una prueba que mire la cabecera.
+
+### Dónde verlo
+| Concepto | Archivo |
+|---|---|
+| Liquidación y simulación | `api/src/dominio/venta.ts`, `api/src/ventas/ventas.service.ts` |
+| Aceptar una compra en una transacción | `api/src/ventas/compras.service.ts` (`aceptar`) |
+| Aritmética de fracciones | `api/src/dominio/fracciones.ts` |
+| PDF | `api/src/informe/informe.service.ts` |
+| Tabla de liquidación | `web/src/ventas/Venta.tsx` |
+
+### Ejercicios
+1. Simula una venta de $3.000.000 en la casa de ejemplo. ¿Quién queda "debiendo poner" y por qué?
+2. Propón que Beto le compre 1/8 a Ana y acepta. Revisa las partes antes y después, y el pago en el libro.
+3. Intenta aceptar dos veces la misma oferta desde dos pestañas.
+4. Descarga el PDF y compáralo con la pantalla: ¿qué falta y por qué?
+
+### Preguntas de entrevista
+- **¿Cómo garantizas que lo simulado es lo que se registra?** Un solo cálculo para ambos y una prueba que compara el resultado
+  con el libro.
+- **¿Por qué la venta usa pasos idempotentes y la compra una transacción?** La venta se apoya en un servicio que ya es
+  idempotente y no cambia estructuras; la compra cambia partes, estado y dinero a la vez y no puede quedar a medias.
+- **¿Qué problema habría si el pago se registrara con una transacción distinta a la de las partes?** Un fallo entre las dos
+  dejaría el dinero movido y las partes sin cambiar, o al revés. Y dos transacciones bloqueando la misma fila se esperan
+  la una a la otra (interbloqueo).
+- **¿Cómo pruebas un PDF?** Cabecera y cierre válidos, tipo y nombre de archivo, permisos, y —para el diseño— mirar las
+  posiciones del texto o la imagen renderizada; una prueba de "devuelve 200" no ve que los títulos estén mal puestos.
+
+### Errores comunes
+Calcular dos veces con fórmulas parecidas en vez de una sola; anidar transacciones que bloquean la misma fila; confiar en que
+"el archivo se descargó" significa que "se ve bien"; dejar que las fracciones crezcan sin control.
+
+### Limitaciones conocidas
+- No hay derecho de preferencia ni avalúo: la compra es un acuerdo entre dos personas.
+- Reversar la venta en el libro no "des-vende" el bien (la fila de venta queda); por ahora se corrige a mano.
+- El PDF muestra los últimos 60 movimientos y no incluye acuerdos de pago, votaciones ni soportes.

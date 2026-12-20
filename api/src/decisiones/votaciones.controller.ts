@@ -15,14 +15,23 @@ const nuevaPropuesta = z
     titulo: z.string().trim().min(1).max(120),
     descripcion: z.string().trim().max(1000).optional(),
     mayoria: z.enum(['SIMPLE', 'DOS_TERCIOS', 'UNANIMIDAD']),
-    cierra: z.iso.date().refine((f) => f >= hoyUtc(), 'El plazo no puede estar en el pasado'),
+    cierra: z.iso
+      .date()
+      .refine((f) => f >= hoyUtc(), 'El plazo no puede estar en el pasado'),
     uso: z
-      .object({ ocupanteId: z.uuid(), canonMensual: z.number().int().positive().max(1_000_000_000_000), desde: z.iso.date() })
+      .object({
+        ocupanteId: z.uuid(),
+        canonMensual: z.number().int().positive().max(1_000_000_000_000),
+        desde: z.iso.date(),
+      })
       .strict()
       .optional(),
   })
   .strict()
-  .refine((p) => (p.tipo === 'USO_EXCLUSIVO') === (p.uso !== undefined), 'Solo las propuestas de uso exclusivo llevan los datos del uso');
+  .refine(
+    (p) => (p.tipo === 'USO_EXCLUSIVO') === (p.uso !== undefined),
+    'Solo las propuestas de uso exclusivo llevan los datos del uso',
+  );
 const voto = z.object({ voto: z.enum(TipoVoto) }).strict();
 
 @ApiTags('decisiones')
@@ -32,7 +41,11 @@ export class VotacionesController {
   constructor(private readonly votaciones: VotacionesService) {}
 
   @Post()
-  crear(@UsuarioId() yo: string, @Param('id', IdValido) id: string, @Body(new ZodPipe(nuevaPropuesta)) datos: z.infer<typeof nuevaPropuesta>) {
+  crear(
+    @UsuarioId() yo: string,
+    @Param('id', IdValido) id: string,
+    @Body(new ZodPipe(nuevaPropuesta)) datos: z.infer<typeof nuevaPropuesta>,
+  ) {
     return this.votaciones.crear(id, yo, datos);
   }
 
@@ -52,7 +65,11 @@ export class VotacionesController {
   }
 
   @Post(':propuestaId/aplicar')
-  aplicar(@UsuarioId() yo: string, @Param('id', IdValido) id: string, @Param('propuestaId', IdValido) propuestaId: string) {
+  aplicar(
+    @UsuarioId() yo: string,
+    @Param('id', IdValido) id: string,
+    @Param('propuestaId', IdValido) propuestaId: string,
+  ) {
     return this.votaciones.aplicar(id, yo, propuestaId);
   }
 }

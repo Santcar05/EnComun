@@ -16,12 +16,20 @@ export class UsosController {
   }
 
   @Post(':usoId/liquidar')
-  liquidar(@UsuarioId() yo: string, @Param('id', IdValido) id: string, @Param('usoId', IdValido) usoId: string) {
+  liquidar(
+    @UsuarioId() yo: string,
+    @Param('id', IdValido) id: string,
+    @Param('usoId', IdValido) usoId: string,
+  ) {
     return this.usos.liquidar(id, yo, usoId);
   }
 
   @Post(':usoId/terminar')
-  terminar(@UsuarioId() yo: string, @Param('id', IdValido) id: string, @Param('usoId', IdValido) usoId: string) {
+  terminar(
+    @UsuarioId() yo: string,
+    @Param('id', IdValido) id: string,
+    @Param('usoId', IdValido) usoId: string,
+  ) {
     return this.usos.terminar(id, yo, usoId);
   }
 }

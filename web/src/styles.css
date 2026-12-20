@@ -280,3 +280,23 @@ select { appearance: none; padding-right: 2.2rem; background-image: linear-gradi
   .uso { flex-direction: column; }
   .uso .acciones { flex-direction: row; flex-wrap: wrap; }
 }
+
+/* Etapa 6: compra de una parte, venta e informe */
+.descarga { color: var(--linea); font-weight: 600; text-underline-offset: 3px; }
+.ofertas { list-style: none; padding: 0; display: grid; gap: 12px; margin-top: 8px; }
+.oferta { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; border: 1.5px solid var(--linea); background: var(--lamina); padding: 12px 16px; }
+.oferta > div:first-child { display: grid; gap: 2px; }
+.oferta.rechazada, .oferta.cancelada { opacity: 0.65; }
+.oferta .acciones { flex-direction: column; align-items: stretch; }
+.liquidacion { margin-top: 16px; overflow-x: auto; }
+.liquidacion table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.liquidacion th { text-align: left; font-size: 0.75rem; color: var(--tenue); border-bottom: 1.5px solid var(--linea); padding: 6px 8px 6px 0; }
+.liquidacion td { padding: 9px 8px 9px 0; border-bottom: 1px solid #1d3c7840; white-space: nowrap; }
+.liquidacion .neto { font-weight: 600; color: var(--linea); }
+.liquidacion tr.pone .neto { color: var(--debe); }
+.registrar-venta { display: grid; gap: 4px; margin-top: 20px; border-top: 3px double var(--linea); padding-top: 12px; justify-items: start; }
+.vendida { border-left: 4px solid var(--acento); background: var(--lamina); padding: 12px 16px; max-width: 60ch; }
+@media (max-width: 820px) {
+  .oferta { flex-direction: column; }
+  .oferta .acciones { flex-direction: row; flex-wrap: wrap; }
+}

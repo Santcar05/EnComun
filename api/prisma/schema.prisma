@@ -36,6 +36,8 @@ model Bien {
   acuerdos      AcuerdoPago[]
   propuestas    Propuesta[]
   usos          UsoExclusivo[]
+  venta         Venta?
+  ofertas       OfertaParte[]
 
   @@map("bienes")
 }
@@ -60,6 +62,9 @@ model Participante {
   pesosPropuesta       PesoPropuesta[]
   votos                VotoPropuesta[]
   ocupaciones          UsoExclusivo[]
+  recibioVenta         Venta[]         @relation("RecibeVenta")
+  vendiOfertas         OfertaParte[]   @relation("VendedorOferta")
+  compreOfertas        OfertaParte[]   @relation("CompradorOferta")
   acuerdosComoDeudor   AcuerdoPago[]   @relation("Deudor")
   acuerdosComoAcreedor AcuerdoPago[]   @relation("Acreedor")
   registrados          Movimiento[]    @relation("RegistradoPor")
@@ -263,6 +268,7 @@ model Propuesta {
   pesos         PesoPropuesta[]
   votos         VotoPropuesta[]
   uso           UsoExclusivo?
+  venta         Venta?
 
   @@index([bienId, creadaEn])
   @@map("propuestas")
@@ -309,4 +315,52 @@ model UsoExclusivo {
 
   @@index([bienId])
   @@map("usos_exclusivos")
+}
+
+enum EstadoOferta {
+  PROPUESTA
+  ACEPTADA
+  RECHAZADA
+  CANCELADA
+}
+
+/// La venta del bien, decidida por una propuesta de tipo VENDER aprobada. Solo se registra una vez por bien.
+/// El dinero queda en el libro: una RENTA por el precio y, si hay, un GASTO por los gastos de venta, a nombre de quien recibe.
+model Venta {
+  id              String       @id @default(uuid()) @db.Uuid
+  bienId          String       @unique @map("bien_id") @db.Uuid
+  propuestaId     String       @unique @map("propuesta_id") @db.Uuid
+  recibeId        String       @map("recibe_id") @db.Uuid
+  precio          BigInt
+  gastos          BigInt
+  fecha           DateTime     @db.Date
+  registradaPorId String       @map("registrada_por_id") @db.Uuid
+  creadaEn        DateTime     @default(now()) @map("creada_en")
+  bien            Bien         @relation(fields: [bienId], references: [id])
+  propuesta       Propuesta    @relation(fields: [propuestaId], references: [id])
+  recibe          Participante @relation("RecibeVenta", fields: [recibeId], references: [id])
+
+  @@map("ventas")
+}
+
+/// Un heredero le ofrece comprarle a otro una fracción del bien. Al aceptarla, cambian las partes y se registra el pago.
+model OfertaParte {
+  id          String       @id @default(uuid()) @db.Uuid
+  bienId      String       @map("bien_id") @db.Uuid
+  vendedorId  String       @map("vendedor_id") @db.Uuid
+  compradorId String       @map("comprador_id") @db.Uuid
+  /// La fracción del bien entero que cambia de manos (no de la parte del vendedor).
+  numerador   Int
+  denominador Int
+  precio      BigInt
+  estado      EstadoOferta @default(PROPUESTA)
+  creadaPorId String       @map("creada_por_id") @db.Uuid
+  creadaEn    DateTime     @default(now()) @map("creada_en")
+  resueltaEn  DateTime?    @map("resuelta_en")
+  bien        Bien         @relation(fields: [bienId], references: [id])
+  vendedor    Participante @relation("VendedorOferta", fields: [vendedorId], references: [id])
+  comprador   Participante @relation("CompradorOferta", fields: [compradorId], references: [id])
+
+  @@index([bienId])
+  @@map("ofertas_parte")
 }
