@@ -32,6 +32,7 @@ model Bien {
   ciudad        String
   creadoEn      DateTime       @default(now()) @map("creado_en")
   participantes Participante[]
+  movimientos   Movimiento[]
 
   @@map("bienes")
 }
@@ -49,6 +50,9 @@ model Participante {
   bien            Bien            @relation(fields: [bienId], references: [id])
   usuario         Usuario?        @relation(fields: [usuarioId], references: [id])
   participaciones Participacion[]
+  hechos          Movimiento[]    @relation("HechoPor")
+  registrados     Movimiento[]    @relation("RegistradoPor")
+  asientos        Asiento[]
 
   @@unique([bienId, usuarioId])
   @@unique([bienId, orden])
@@ -67,4 +71,67 @@ model Participacion {
 
   @@index([participanteId, hasta])
   @@map("participaciones")
+}
+
+enum TipoMovimiento {
+  GASTO
+  RENTA
+  REVERSO
+}
+
+/// Libro de movimientos. Nunca se edita ni se borra: un error se corrige con un REVERSO.
+model Movimiento {
+  id                String         @id @default(uuid()) @db.Uuid
+  bienId            String         @map("bien_id") @db.Uuid
+  tipo              TipoMovimiento
+  /// Pesos enteros, siempre positivos. El signo vive en los asientos.
+  pesos             BigInt
+  /// Quien pagó el gasto o cobró la renta.
+  hechoPorId        String         @map("hecho_por_id") @db.Uuid
+  /// Quien lo anotó en el libro (puede ser otra persona).
+  registradoPorId   String         @map("registrado_por_id") @db.Uuid
+  fecha             DateTime       @db.Date
+  concepto          String
+  reversaDeId       String?        @unique @map("reversa_de_id") @db.Uuid
+  claveIdempotencia String         @map("clave_idempotencia")
+  creadoEn          DateTime       @default(now()) @map("creado_en")
+  bien              Bien           @relation(fields: [bienId], references: [id])
+  hechoPor          Participante   @relation("HechoPor", fields: [hechoPorId], references: [id])
+  registradoPor     Participante   @relation("RegistradoPor", fields: [registradoPorId], references: [id])
+  reversaDe         Movimiento?    @relation("Reverso", fields: [reversaDeId], references: [id])
+  reversadoPor      Movimiento?    @relation("Reverso")
+  asientos          Asiento[]
+  soportes          Soporte[]
+
+  @@unique([bienId, claveIdempotencia])
+  @@index([bienId, fecha])
+  @@map("movimientos")
+}
+
+/// Cuánto le suma (+) o le resta (-) a cada persona un movimiento. Los asientos de un movimiento suman cero.
+model Asiento {
+  id             String       @id @default(uuid()) @db.Uuid
+  movimientoId   String       @map("movimiento_id") @db.Uuid
+  participanteId String       @map("participante_id") @db.Uuid
+  pesos          BigInt
+  movimiento     Movimiento   @relation(fields: [movimientoId], references: [id])
+  participante   Participante @relation(fields: [participanteId], references: [id])
+
+  @@index([movimientoId])
+  @@index([participanteId])
+  @@map("asientos")
+}
+
+model Soporte {
+  id           String     @id @default(uuid()) @db.Uuid
+  movimientoId String     @map("movimiento_id") @db.Uuid
+  nombre       String
+  tipo         String
+  tamano       Int
+  contenido    Bytes
+  creadoEn     DateTime   @default(now()) @map("creado_en")
+  movimiento   Movimiento @relation(fields: [movimientoId], references: [id])
+
+  @@index([movimientoId])
+  @@map("soportes")
 }
