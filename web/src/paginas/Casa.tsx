@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useParams } from 'react-router';
-import { type Bien, pedir, type Persona, type Rol } from '../api/cliente.ts';
+import { type Bien, pedir, type Persona, type Rol, type Saldo } from '../api/cliente.ts';
+import { Anotar } from '../libro/Anotar.tsx';
+import { Libro } from '../libro/Libro.tsx';
 import { Plano } from '../plano/Plano.tsx';
 import { Reparto, type ParteEnviada } from '../plano/Reparto.tsx';
 
@@ -12,6 +14,11 @@ export function Casa() {
   const cliente = useQueryClient();
   const bien = useQuery({ queryKey: ['bien', id], queryFn: () => pedir<Bien>(`/bienes/${id}`), retry: false });
   const alCambiar = (nuevo: Bien) => cliente.setQueryData(['bien', id], nuevo);
+  const saldos = useQuery({
+    queryKey: ['saldos', id],
+    queryFn: () => pedir<Saldo[]>(`/bienes/${id}/saldos`),
+    enabled: bien.isSuccess,
+  });
 
   const repartir = useMutation({
     mutationFn: (partes: ParteEnviada[]) => pedir<Bien>(`/bienes/${id}/participaciones`, 'PUT', { partes }),
@@ -31,14 +38,29 @@ export function Casa() {
 
   return (
     <>
-      <h1>{casa.nombre}</h1>
+      <h1 className="titulo-casa">{casa.nombre}</h1>
       <p className="entrada">{casa.ciudad}</p>
 
       <div className="casa">
-        <section aria-labelledby="titulo-plano">
-          <h2 id="titulo-plano">Cada cuarto ocupa lo que vale la parte de cada quien</h2>
-          <Plano personas={casa.participantes} />
-        </section>
+        <div className="principal">
+          <section aria-labelledby="titulo-plano">
+            <h2 id="titulo-plano">Cada cuarto ocupa lo que vale la parte de cada quien</h2>
+            <Plano
+              personas={casa.participantes}
+              saldos={saldos.data && Object.fromEntries(saldos.data.map((s) => [s.participanteId, s.pesos]))}
+            />
+          </section>
+
+          <section className="lamina" aria-labelledby="titulo-anotar">
+            <h2 id="titulo-anotar">Anotar un gasto o una renta</h2>
+            <Anotar casa={casa} />
+          </section>
+
+          <section aria-labelledby="titulo-libro">
+            <h2 id="titulo-libro">Libro de movimientos</h2>
+            <Libro casa={casa} />
+          </section>
+        </div>
 
         <aside>
           <section className="lamina" aria-labelledby="titulo-personas">
