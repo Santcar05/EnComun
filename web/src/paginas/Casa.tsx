@@ -2,8 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useParams } from 'react-router';
 import { type Bien, pedir, type Persona, type Rol, type Saldo } from '../api/cliente.ts';
+import { Acuerdos } from '../acuerdos/Acuerdos.tsx';
 import { Anotar } from '../libro/Anotar.tsx';
 import { Libro } from '../libro/Libro.tsx';
+import { Paz } from '../pagos/Paz.tsx';
 import { Plano } from '../plano/Plano.tsx';
 import { Reparto, type ParteEnviada } from '../plano/Reparto.tsx';
 
@@ -51,6 +53,11 @@ export function Casa() {
             />
           </section>
 
+          <section className="lamina" aria-labelledby="titulo-paz">
+            <h2 id="titulo-paz">Para quedar a paz</h2>
+            <Paz casa={casa} />
+          </section>
+
           <section className="lamina" aria-labelledby="titulo-anotar">
             <h2 id="titulo-anotar">Anotar un gasto o una renta</h2>
             <Anotar casa={casa} />
@@ -59,6 +66,11 @@ export function Casa() {
           <section aria-labelledby="titulo-libro">
             <h2 id="titulo-libro">Libro de movimientos</h2>
             <Libro casa={casa} />
+          </section>
+
+          <section aria-labelledby="titulo-acuerdos">
+            <h2 id="titulo-acuerdos">Acuerdos de pago</h2>
+            <Acuerdos casa={casa} />
           </section>
         </div>
 

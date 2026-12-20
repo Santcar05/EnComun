@@ -8,16 +8,28 @@ import { Casa } from './paginas/Casa.tsx';
 import { Inicio } from './paginas/Inicio.tsx';
 import { Invitacion } from './paginas/Invitacion.tsx';
 
+/** Un fallo de conexión no es lo mismo que no tener sesión: se dice, y se deja reintentar. */
+function SinConexion({ reintentar }: { reintentar: () => void }) {
+  return (
+    <section className="acceso">
+      <p role="alert" className="error">No pudimos conectar con el servidor. Tu sesión sigue abierta; inténtalo de nuevo en un momento.</p>
+      <button type="button" onClick={reintentar}>Reintentar</button>
+    </section>
+  );
+}
+
 /** Muestra su contenido solo con sesión abierta; si no, pide entrar. */
 function ConSesion({ children }: { children: ReactNode }) {
   const cuenta = useCuenta();
   if (cuenta.isPending) return <p role="status">Cargando…</p>;
+  if (cuenta.isError) return <SinConexion reintentar={() => void cuenta.refetch()} />;
   return cuenta.data ? children : <Acceso aviso="Entra para ver tus casas." />;
 }
 
 function Portada() {
   const cuenta = useCuenta();
   if (cuenta.isPending) return <p role="status">Cargando…</p>;
+  if (cuenta.isError) return <SinConexion reintentar={() => void cuenta.refetch()} />;
   if (cuenta.data) return <Bienes />;
   return (
     <>

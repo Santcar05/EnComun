@@ -33,26 +33,31 @@ model Bien {
   creadoEn      DateTime       @default(now()) @map("creado_en")
   participantes Participante[]
   movimientos   Movimiento[]
+  acuerdos      AcuerdoPago[]
 
   @@map("bienes")
 }
 
 /// Persona dentro de un bien. Puede existir sin cuenta hasta que acepte una invitación.
 model Participante {
-  id              String          @id @default(uuid()) @db.Uuid
-  bienId          String          @map("bien_id") @db.Uuid
-  usuarioId       String?         @map("usuario_id") @db.Uuid
-  nombre          String
-  rol             Rol
-  orden           Int
-  hashInvitacion  String?         @unique @map("hash_invitacion")
-  invitacionVence DateTime?       @map("invitacion_vence")
-  bien            Bien            @relation(fields: [bienId], references: [id])
-  usuario         Usuario?        @relation(fields: [usuarioId], references: [id])
-  participaciones Participacion[]
-  hechos          Movimiento[]    @relation("HechoPor")
-  registrados     Movimiento[]    @relation("RegistradoPor")
-  asientos        Asiento[]
+  id                   String          @id @default(uuid()) @db.Uuid
+  bienId               String          @map("bien_id") @db.Uuid
+  usuarioId            String?         @map("usuario_id") @db.Uuid
+  nombre               String
+  rol                  Rol
+  orden                Int
+  hashInvitacion       String?         @unique @map("hash_invitacion")
+  invitacionVence      DateTime?       @map("invitacion_vence")
+  bien                 Bien            @relation(fields: [bienId], references: [id])
+  usuario              Usuario?        @relation(fields: [usuarioId], references: [id])
+  participaciones      Participacion[]
+  hechos               Movimiento[]    @relation("HechoPor")
+  recibidos            Movimiento[]    @relation("Para")
+  disputas             Disputa[]       @relation("AbiertaPor")
+  acuerdosComoDeudor   AcuerdoPago[]   @relation("Deudor")
+  acuerdosComoAcreedor AcuerdoPago[]   @relation("Acreedor")
+  registrados          Movimiento[]    @relation("RegistradoPor")
+  asientos             Asiento[]
 
   @@unique([bienId, usuarioId])
   @@unique([bienId, orden])
@@ -76,7 +81,21 @@ model Participacion {
 enum TipoMovimiento {
   GASTO
   RENTA
+  /// Un heredero le paga a otro para saldar lo que debe.
+  PAGO
   REVERSO
+}
+
+enum EstadoDisputa {
+  ABIERTA
+  RESUELTA
+  RETIRADA
+}
+
+enum EstadoAcuerdo {
+  PROPUESTO
+  VIGENTE
+  CANCELADO
 }
 
 /// Libro de movimientos. Nunca se edita ni se borra: un error se corrige con un REVERSO.
@@ -90,6 +109,8 @@ model Movimiento {
   hechoPorId        String         @map("hecho_por_id") @db.Uuid
   /// Quien lo anotó en el libro (puede ser otra persona).
   registradoPorId   String         @map("registrado_por_id") @db.Uuid
+  /// Solo en los PAGO (y en su reverso): quien recibe el dinero.
+  paraId            String?        @map("para_id") @db.Uuid
   fecha             DateTime       @db.Date
   concepto          String
   reversaDeId       String?        @unique @map("reversa_de_id") @db.Uuid
@@ -98,10 +119,13 @@ model Movimiento {
   bien              Bien           @relation(fields: [bienId], references: [id])
   hechoPor          Participante   @relation("HechoPor", fields: [hechoPorId], references: [id])
   registradoPor     Participante   @relation("RegistradoPor", fields: [registradoPorId], references: [id])
+  para              Participante?  @relation("Para", fields: [paraId], references: [id])
   reversaDe         Movimiento?    @relation("Reverso", fields: [reversaDeId], references: [id])
   reversadoPor      Movimiento?    @relation("Reverso")
   asientos          Asiento[]
   soportes          Soporte[]
+  disputas          Disputa[]
+  cuota             Cuota?
 
   @@unique([bienId, claveIdempotencia])
   @@index([bienId, fecha])
@@ -134,4 +158,56 @@ model Soporte {
 
   @@index([movimientoId])
   @@map("soportes")
+}
+
+/// Desacuerdo sobre un movimiento. A diferencia del libro, una disputa cambia de estado.
+model Disputa {
+  id           String        @id @default(uuid()) @db.Uuid
+  movimientoId String        @map("movimiento_id") @db.Uuid
+  abiertaPorId String        @map("abierta_por_id") @db.Uuid
+  motivo       String
+  estado       EstadoDisputa @default(ABIERTA)
+  resolucion   String?
+  creadaEn     DateTime      @default(now()) @map("creada_en")
+  cerradaEn    DateTime?     @map("cerrada_en")
+  movimiento   Movimiento    @relation(fields: [movimientoId], references: [id])
+  abiertaPor   Participante  @relation("AbiertaPor", fields: [abiertaPorId], references: [id])
+
+  @@index([movimientoId])
+  @@map("disputas")
+}
+
+/// Compromiso de un heredero de pagarle a otro una deuda en cuotas. Las cuotas se pagan con movimientos PAGO.
+model AcuerdoPago {
+  id          String        @id @default(uuid()) @db.Uuid
+  bienId      String        @map("bien_id") @db.Uuid
+  deudorId    String        @map("deudor_id") @db.Uuid
+  acreedorId  String        @map("acreedor_id") @db.Uuid
+  creadoPorId String        @map("creado_por_id") @db.Uuid
+  pesos       BigInt
+  estado      EstadoAcuerdo @default(PROPUESTO)
+  creadoEn    DateTime      @default(now()) @map("creado_en")
+  aceptadoEn  DateTime?     @map("aceptado_en")
+  bien        Bien          @relation(fields: [bienId], references: [id])
+  deudor      Participante  @relation("Deudor", fields: [deudorId], references: [id])
+  acreedor    Participante  @relation("Acreedor", fields: [acreedorId], references: [id])
+  cuotas      Cuota[]
+
+  @@index([bienId])
+  @@map("acuerdos_pago")
+}
+
+model Cuota {
+  id        String      @id @default(uuid()) @db.Uuid
+  acuerdoId String      @map("acuerdo_id") @db.Uuid
+  numero    Int
+  vence     DateTime    @db.Date
+  pesos     BigInt
+  /// El PAGO que la cubre. Si ese pago se reversa, la cuota vuelve a estar pendiente.
+  pagoId    String?     @unique @map("pago_id") @db.Uuid
+  acuerdo   AcuerdoPago @relation(fields: [acuerdoId], references: [id])
+  pago      Movimiento? @relation(fields: [pagoId], references: [id])
+
+  @@unique([acuerdoId, numero])
+  @@map("cuotas")
 }
