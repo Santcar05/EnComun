@@ -3,7 +3,7 @@ export type Cuota = { numero: number; vence: string; pesos: bigint };
 const MAX_CUOTAS = 60;
 
 /** Suma `meses` a una fecha AAAA-MM-DD sin desbordar: el 31 de enero más un mes es el último día de febrero. */
-function sumarMeses(fecha: string, meses: number): string {
+export function sumarMeses(fecha: string, meses: number): string {
   const [a, m, d] = fecha.split('-').map(Number);
   const indice = m - 1 + meses;
   const anio = a + Math.floor(indice / 12);
