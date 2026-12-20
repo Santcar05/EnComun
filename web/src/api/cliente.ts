@@ -6,6 +6,21 @@ export type Parte = { numerador: number; denominador: number };
 export type Persona = { id: string; nombre: string; rol: Rol; conCuenta: boolean; soyYo: boolean; parte: Parte | null };
 export type Bien = { id: string; nombre: string; ciudad: string; miRol: Rol; participantes: Persona[] };
 export type ResumenBien = { id: string; nombre: string; ciudad: string };
+export type Soporte = { id: string; nombre: string; tipo: string; tamano: number };
+export type Movimiento = {
+  id: string;
+  tipo: 'GASTO' | 'RENTA' | 'REVERSO';
+  pesos: number;
+  fecha: string;
+  concepto: string;
+  hechoPorId: string;
+  hechoPor: string;
+  registradoPor: string;
+  registradoPorId: string;
+  estado: 'vigente' | 'reversado' | 'reverso';
+  soportes: Soporte[];
+};
+export type Saldo = { participanteId: string; pesos: number };
 
 export class ErrorApi extends Error {
   readonly estado: number;
@@ -28,6 +43,18 @@ export async function pedir<T>(ruta: string, metodo = 'GET', cuerpo?: unknown): 
     throw new ErrorApi(r.status, mensaje);
   }
   return r.status === 204 ? (undefined as T) : ((await r.json()) as T);
+}
+
+/** Sube un archivo como multipart. El navegador pone solo el Content-Type con su separador. */
+export async function pedirArchivo<T>(ruta: string, archivo: File): Promise<T> {
+  const cuerpo = new FormData();
+  cuerpo.append('archivo', archivo);
+  const r = await fetch(`/api${ruta}`, { method: 'POST', body: cuerpo });
+  if (!r.ok) {
+    const datos = (await r.json().catch(() => ({}))) as { message?: string | string[] };
+    throw new ErrorApi(r.status, Array.isArray(datos.message) ? datos.message.join('. ') : (datos.message ?? 'Algo salió mal'));
+  }
+  return (await r.json()) as T;
 }
 
 /** La cuenta de quien tiene la sesión abierta; null si no la hay. */
