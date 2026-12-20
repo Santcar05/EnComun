@@ -23,3 +23,23 @@ export function sumanUno(partes: Fraccion[]): boolean {
   }
   return n === d;
 }
+
+/** Fracción reducida, con denominador positivo. Una fracción con numerador 0 es siempre 0/1. */
+function reducida(n: bigint, d: bigint): Fraccion {
+  if (n === 0n) return { numerador: 0, denominador: 1 };
+  const c = mcd(n < 0n ? -n : n, d);
+  return { numerador: Number(n / c), denominador: Number(d / c) };
+}
+
+export function sumar(a: Fraccion, b: Fraccion): Fraccion {
+  const [an, ad, bn, bd] = [BigInt(a.numerador), BigInt(a.denominador), BigInt(b.numerador), BigInt(b.denominador)];
+  return reducida(an * bd + bn * ad, ad * bd);
+}
+
+export function restar(a: Fraccion, b: Fraccion): Fraccion {
+  return sumar(a, { numerador: -b.numerador, denominador: b.denominador });
+}
+
+export function menorOIgual(a: Fraccion, b: Fraccion): boolean {
+  return BigInt(a.numerador) * BigInt(b.denominador) <= BigInt(b.numerador) * BigInt(a.denominador);
+}

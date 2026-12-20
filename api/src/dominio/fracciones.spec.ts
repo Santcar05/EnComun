@@ -1,4 +1,4 @@
-import { sumanUno } from './fracciones.js';
+import { menorOIgual, restar, sumanUno, sumar } from './fracciones.js';
 
 const f = (numerador: number, denominador: number) => ({
   numerador,
@@ -29,5 +29,20 @@ describe('sumanUno', () => {
     expect(sumanUno([f(-1, 2), f(3, 2)])).toBe(false);
     expect(sumanUno([f(0.5, 1), f(0.5, 1)])).toBe(false);
     expect(sumanUno([f(0, 1), f(1, 1)])).toBe(false);
+  });
+});
+
+describe('aritmética de fracciones', () => {
+  it('suma y resta con resultado reducido', () => {
+    expect(sumar(f(1, 3), f(1, 6))).toEqual(f(1, 2));
+    expect(restar(f(1, 2), f(1, 6))).toEqual(f(1, 3));
+    expect(restar(f(1, 3), f(1, 3))).toEqual(f(0, 1));
+  });
+
+  it('compara exactamente', () => {
+    expect(menorOIgual(f(1, 3), f(1, 3))).toBe(true);
+    expect(menorOIgual(f(1, 6), f(1, 3))).toBe(true);
+    expect(menorOIgual(f(1, 2), f(1, 3))).toBe(false);
+    expect(menorOIgual(f(333_333, 1_000_000), f(1, 3))).toBe(true);
   });
 });
