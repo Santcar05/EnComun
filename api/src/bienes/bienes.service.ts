@@ -25,7 +25,7 @@ export class BienesService {
   constructor(private readonly prisma: PrismaService) {}
 
   /** Toda ruta de un bien pasa por aquí. A un extraño se le responde 404 para no revelar que existe. */
-  private async miembro(bienId: string, usuarioId: string) {
+  async miembro(bienId: string, usuarioId: string) {
     const yo = await this.prisma.participante.findUnique({
       where: { bienId_usuarioId: { bienId, usuarioId } },
     });

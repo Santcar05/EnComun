@@ -8,5 +8,6 @@ import { BienesService } from './bienes.service.js';
 @Module({
   controllers: [BienesController, InvitacionesController],
   providers: [BienesService],
+  exports: [BienesService],
 })
 export class BienesModule {}
