@@ -36,7 +36,11 @@ export class DisputasController {
   }
 
   @Post('disputas/:disputaId/retirar')
-  retirar(@UsuarioId() yo: string, @Param('id', IdValido) id: string, @Param('disputaId', IdValido) disputaId: string) {
+  retirar(
+    @UsuarioId() yo: string,
+    @Param('id', IdValido) id: string,
+    @Param('disputaId', IdValido) disputaId: string,
+  ) {
     return this.disputas.retirar(id, yo, disputaId);
   }
 }

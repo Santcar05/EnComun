@@ -16,16 +16,29 @@ describe('planDeCuotas', () => {
   });
 
   it('un fin de mes no se desborda al mes siguiente', () => {
-    expect(planDeCuotas(300n, 3, '2027-01-31').map((c) => c.vence)).toEqual(['2027-01-31', '2027-02-28', '2027-03-31']);
-    expect(planDeCuotas(200n, 2, '2028-01-31').map((c) => c.vence)).toEqual(['2028-01-31', '2028-02-29']);
+    expect(planDeCuotas(300n, 3, '2027-01-31').map((c) => c.vence)).toEqual([
+      '2027-01-31',
+      '2027-02-28',
+      '2027-03-31',
+    ]);
+    expect(planDeCuotas(200n, 2, '2028-01-31').map((c) => c.vence)).toEqual([
+      '2028-01-31',
+      '2028-02-29',
+    ]);
   });
 
   it('cruza el cambio de año', () => {
-    expect(planDeCuotas(300n, 3, '2026-11-30').map((c) => c.vence)).toEqual(['2026-11-30', '2026-12-30', '2027-01-30']);
+    expect(planDeCuotas(300n, 3, '2026-11-30').map((c) => c.vence)).toEqual([
+      '2026-11-30',
+      '2026-12-30',
+      '2027-01-30',
+    ]);
   });
 
   it('una sola cuota es el total', () => {
-    expect(planDeCuotas(5n, 1, '2027-05-05')).toEqual([{ numero: 1, vence: '2027-05-05', pesos: 5n }]);
+    expect(planDeCuotas(5n, 1, '2027-05-05')).toEqual([
+      { numero: 1, vence: '2027-05-05', pesos: 5n },
+    ]);
   });
 
   it('rechaza cuotas más pequeñas que un peso, cantidades inválidas y fechas mal escritas', () => {
