@@ -16,6 +16,7 @@ describe('GET /api/health', () => {
   beforeAll(async () => {
     db = await new PostgreSqlContainer('postgres:17-alpine').start();
     process.env.DATABASE_URL = db.getConnectionUri();
+    process.env.JWT_SECRET = 'secreto-de-pruebas-con-mas-de-32-caracteres';
     execSync('npx prisma migrate deploy', { env: process.env, stdio: 'pipe' });
 
     const { AppModule } = await import('../src/app.module.js');
