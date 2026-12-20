@@ -1,10 +1,17 @@
-import { CanActivate, createParamDecorator, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  CanActivate,
+  createParamDecorator,
+  ExecutionContext,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import type { Request } from 'express';
 
 type Autenticada = Request & { usuarioId: string };
 
-export const leerSesion = (cookie = ''): string | undefined => /(?:^|;\s*)sesion=([^;]+)/.exec(cookie)?.[1];
+export const leerSesion = (cookie = ''): string | undefined =>
+  /(?:^|;\s*)sesion=([^;]+)/.exec(cookie)?.[1];
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -25,5 +32,6 @@ export class AuthGuard implements CanActivate {
 }
 
 export const UsuarioId = createParamDecorator(
-  (_: unknown, contexto: ExecutionContext) => contexto.switchToHttp().getRequest<Autenticada>().usuarioId,
+  (_: unknown, contexto: ExecutionContext) =>
+    contexto.switchToHttp().getRequest<Autenticada>().usuarioId,
 );

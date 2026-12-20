@@ -1,6 +1,9 @@
 import { sumanUno } from './fracciones.js';
 
-const f = (numerador: number, denominador: number) => ({ numerador, denominador });
+const f = (numerador: number, denominador: number) => ({
+  numerador,
+  denominador,
+});
 
 describe('sumanUno', () => {
   it('acepta 1/3, 1/3, 1/6 y 1/6', () => {

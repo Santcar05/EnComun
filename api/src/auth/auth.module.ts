@@ -10,10 +10,15 @@ import { AuthService } from './auth.service.js';
 @Module({
   imports: [
     JwtModule.registerAsync({
-      useFactory: () => ({ secret: loadEnv().JWT_SECRET, signOptions: { expiresIn: '12h' } }),
+      useFactory: () => ({
+        secret: loadEnv().JWT_SECRET,
+        signOptions: { expiresIn: '12h' },
+      }),
     }),
     // Frena el intento masivo de claves: N peticiones por minuto y por dirección.
-    ThrottlerModule.forRootAsync({ useFactory: () => [{ ttl: 60_000, limit: loadEnv().LIMITE_ACCESO }] }),
+    ThrottlerModule.forRootAsync({
+      useFactory: () => [{ ttl: 60_000, limit: loadEnv().LIMITE_ACCESO }],
+    }),
   ],
   controllers: [AuthController],
   providers: [AuthService, AuthGuard],
