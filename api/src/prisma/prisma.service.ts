@@ -7,7 +7,10 @@ import { PrismaClient } from '../generated/prisma/client.js';
 export class PrismaService extends PrismaClient implements OnModuleDestroy {
   constructor() {
     super({
-      adapter: new PrismaPg({ connectionString: loadEnv().DATABASE_URL, connectionTimeoutMillis: 3000 }),
+      adapter: new PrismaPg({
+        connectionString: loadEnv().DATABASE_URL,
+        connectionTimeoutMillis: 3000,
+      }),
     });
   }
 

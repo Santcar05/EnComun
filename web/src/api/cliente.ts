@@ -1,0 +1,47 @@
+import { useQuery } from '@tanstack/react-query';
+
+export type Rol = 'HEREDERO' | 'ADMINISTRADOR' | 'ASESOR';
+export type Cuenta = { id: string; correo: string; nombre: string };
+export type Parte = { numerador: number; denominador: number };
+export type Persona = { id: string; nombre: string; rol: Rol; conCuenta: boolean; soyYo: boolean; parte: Parte | null };
+export type Bien = { id: string; nombre: string; ciudad: string; miRol: Rol; participantes: Persona[] };
+export type ResumenBien = { id: string; nombre: string; ciudad: string };
+
+export class ErrorApi extends Error {
+  readonly estado: number;
+
+  constructor(estado: number, mensaje: string) {
+    super(mensaje);
+    this.estado = estado;
+  }
+}
+
+export async function pedir<T>(ruta: string, metodo = 'GET', cuerpo?: unknown): Promise<T> {
+  const r = await fetch(`/api${ruta}`, {
+    method: metodo,
+    headers: cuerpo === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+  });
+  if (!r.ok) {
+    const datos = (await r.json().catch(() => ({}))) as { message?: string | string[] };
+    const mensaje = Array.isArray(datos.message) ? datos.message.join('. ') : (datos.message ?? 'Algo salió mal');
+    throw new ErrorApi(r.status, mensaje);
+  }
+  return r.status === 204 ? (undefined as T) : ((await r.json()) as T);
+}
+
+/** La cuenta de quien tiene la sesión abierta; null si no la hay. */
+export function useCuenta() {
+  return useQuery({
+    queryKey: ['cuenta'],
+    queryFn: async () => {
+      try {
+        return await pedir<Cuenta>('/auth/yo');
+      } catch (e) {
+        if (e instanceof ErrorApi && e.estado === 401) return null;
+        throw e;
+      }
+    },
+    staleTime: Infinity,
+  });
+}

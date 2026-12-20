@@ -20,6 +20,7 @@ services:
     build: ./api
     environment:
       DATABASE_URL: postgresql://encomun:${POSTGRES_PASSWORD:-encomun}@db:5432/encomun
+      JWT_SECRET: ${JWT_SECRET:-solo-desarrollo-cambia-esta-clave-000000} # solo desarrollo local
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:
