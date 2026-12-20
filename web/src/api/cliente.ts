@@ -7,9 +7,17 @@ export type Persona = { id: string; nombre: string; rol: Rol; conCuenta: boolean
 export type Bien = { id: string; nombre: string; ciudad: string; miRol: Rol; participantes: Persona[] };
 export type ResumenBien = { id: string; nombre: string; ciudad: string };
 export type Soporte = { id: string; nombre: string; tipo: string; tamano: number };
+export type Disputa = {
+  id: string;
+  estado: 'ABIERTA' | 'RESUELTA' | 'RETIRADA';
+  motivo: string;
+  resolucion: string | null;
+  abiertaPor: string;
+  abiertaPorId: string;
+};
 export type Movimiento = {
   id: string;
-  tipo: 'GASTO' | 'RENTA' | 'REVERSO';
+  tipo: 'GASTO' | 'RENTA' | 'PAGO' | 'REVERSO';
   pesos: number;
   fecha: string;
   concepto: string;
@@ -18,7 +26,22 @@ export type Movimiento = {
   registradoPor: string;
   registradoPorId: string;
   estado: 'vigente' | 'reversado' | 'reverso';
+  paraId: string | null;
+  para: string | null;
+  disputas: Disputa[];
   soportes: Soporte[];
+};
+export type Transferencia = { de: string; a: string; pesos: number };
+export type CuotaVista = { id: string; numero: number; vence: string; pesos: number; estado: 'PAGADA' | 'PENDIENTE' | 'VENCIDA' };
+export type Acuerdo = {
+  id: string;
+  deudorId: string;
+  acreedorId: string;
+  creadoPorId: string;
+  pesos: number;
+  estado: 'PROPUESTO' | 'VIGENTE' | 'CANCELADO';
+  situacion: 'PROPUESTO' | 'AL_DIA' | 'INCUMPLIDO' | 'CUMPLIDO' | 'CANCELADO';
+  cuotas: CuotaVista[];
 };
 export type Saldo = { participanteId: string; pesos: number };
 
