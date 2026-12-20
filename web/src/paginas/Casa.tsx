@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useParams } from 'react-router';
-import { type Bien, pedir, type Persona, type Rol, type Saldo } from '../api/cliente.ts';
+import { type Bien, pedir, type Persona, type Rol, type Saldo, type Uso } from '../api/cliente.ts';
 import { Acuerdos } from '../acuerdos/Acuerdos.tsx';
+import { Decisiones } from '../decisiones/Decisiones.tsx';
+import { Usos } from '../decisiones/Usos.tsx';
 import { Anotar } from '../libro/Anotar.tsx';
 import { Libro } from '../libro/Libro.tsx';
 import { Paz } from '../pagos/Paz.tsx';
@@ -16,6 +18,11 @@ export function Casa() {
   const cliente = useQueryClient();
   const bien = useQuery({ queryKey: ['bien', id], queryFn: () => pedir<Bien>(`/bienes/${id}`), retry: false });
   const alCambiar = (nuevo: Bien) => cliente.setQueryData(['bien', id], nuevo);
+  const usos = useQuery({
+    queryKey: ['usos', id],
+    queryFn: () => pedir<Uso[]>(`/bienes/${id}/usos`),
+    enabled: bien.isSuccess,
+  });
   const saldos = useQuery({
     queryKey: ['saldos', id],
     queryFn: () => pedir<Saldo[]>(`/bienes/${id}/saldos`),
@@ -50,6 +57,7 @@ export function Casa() {
             <Plano
               personas={casa.participantes}
               saldos={saldos.data && Object.fromEntries(saldos.data.map((s) => [s.participanteId, s.pesos]))}
+              ocupantes={usos.data?.filter((u) => !u.hasta).map((u) => u.ocupanteId)}
             />
           </section>
 
@@ -71,6 +79,16 @@ export function Casa() {
           <section aria-labelledby="titulo-acuerdos">
             <h2 id="titulo-acuerdos">Acuerdos de pago</h2>
             <Acuerdos casa={casa} />
+          </section>
+
+          <section aria-labelledby="titulo-decisiones">
+            <h2 id="titulo-decisiones">Decisiones</h2>
+            <Decisiones casa={casa} />
+          </section>
+
+          <section aria-labelledby="titulo-usos">
+            <h2 id="titulo-usos">Uso exclusivo</h2>
+            <Usos casa={casa} />
           </section>
         </div>
 
