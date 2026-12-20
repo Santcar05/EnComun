@@ -11,9 +11,15 @@ const oferta = z
     vendedorId: z.uuid(),
     compradorId: z.uuid(),
     fraccion: z
-      .object({ numerador: z.number().int().positive().max(1_000_000), denominador: z.number().int().positive().max(1_000_000) })
+      .object({
+        numerador: z.number().int().positive().max(1_000_000),
+        denominador: z.number().int().positive().max(1_000_000),
+      })
       .strict()
-      .refine((f) => f.numerador <= f.denominador, 'La fracción no puede ser mayor que el bien entero'),
+      .refine(
+        (f) => f.numerador <= f.denominador,
+        'La fracción no puede ser mayor que el bien entero',
+      ),
     precio: z.number().int().positive().max(1_000_000_000_000),
   })
   .strict();
@@ -25,7 +31,11 @@ export class ComprasController {
   constructor(private readonly compras: ComprasService) {}
 
   @Post()
-  crear(@UsuarioId() yo: string, @Param('id', IdValido) id: string, @Body(new ZodPipe(oferta)) d: z.infer<typeof oferta>) {
+  crear(
+    @UsuarioId() yo: string,
+    @Param('id', IdValido) id: string,
+    @Body(new ZodPipe(oferta)) d: z.infer<typeof oferta>,
+  ) {
     return this.compras.crear(id, yo, d);
   }
 
@@ -35,17 +45,29 @@ export class ComprasController {
   }
 
   @Post(':ofertaId/aceptar')
-  aceptar(@UsuarioId() yo: string, @Param('id', IdValido) id: string, @Param('ofertaId', IdValido) ofertaId: string) {
+  aceptar(
+    @UsuarioId() yo: string,
+    @Param('id', IdValido) id: string,
+    @Param('ofertaId', IdValido) ofertaId: string,
+  ) {
     return this.compras.aceptar(id, yo, ofertaId);
   }
 
   @Post(':ofertaId/rechazar')
-  rechazar(@UsuarioId() yo: string, @Param('id', IdValido) id: string, @Param('ofertaId', IdValido) ofertaId: string) {
+  rechazar(
+    @UsuarioId() yo: string,
+    @Param('id', IdValido) id: string,
+    @Param('ofertaId', IdValido) ofertaId: string,
+  ) {
     return this.compras.rechazar(id, yo, ofertaId);
   }
 
   @Post(':ofertaId/cancelar')
-  cancelar(@UsuarioId() yo: string, @Param('id', IdValido) id: string, @Param('ofertaId', IdValido) ofertaId: string) {
+  cancelar(
+    @UsuarioId() yo: string,
+    @Param('id', IdValido) id: string,
+    @Param('ofertaId', IdValido) ofertaId: string,
+  ) {
     return this.compras.cancelar(id, yo, ofertaId);
   }
 }

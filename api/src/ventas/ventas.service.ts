@@ -1,4 +1,9 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+} from '@nestjs/common';
 import { BienesService } from '../bienes/bienes.service.js';
 import { VotacionesService } from '../decisiones/votaciones.service.js';
 import { liquidarVenta } from '../dominio/venta.js';
@@ -6,7 +11,13 @@ import { Prisma, Rol, TipoPropuesta } from '../generated/prisma/client.js';
 import { LibroService } from '../libro/libro.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
-export type DatosVenta = { propuestaId: string; recibeId: string; precio: number; gastosVenta: number; fecha: string };
+export type DatosVenta = {
+  propuestaId: string;
+  recibeId: string;
+  precio: number;
+  gastosVenta: number;
+  fecha: string;
+};
 
 @Injectable()
 export class VentasService {
@@ -18,11 +29,20 @@ export class VentasService {
   ) {}
 
   /** Qué le tocaría a cada heredero con ese precio y esos gastos. No escribe nada. */
-  async simular(bienId: string, usuarioId: string, precio: number, gastosVenta: number) {
+  async simular(
+    bienId: string,
+    usuarioId: string,
+    precio: number,
+    gastosVenta: number,
+  ) {
     await this.bienes.miembro(bienId, usuarioId);
     const herederos = await this.herederosConSaldo(bienId);
     try {
-      const r = liquidarVenta(BigInt(precio), BigInt(gastosVenta), herederos.map((h) => ({ ...h, saldo: h.saldo })));
+      const r = liquidarVenta(
+        BigInt(precio),
+        BigInt(gastosVenta),
+        herederos.map((h) => ({ ...h, saldo: h.saldo })),
+      );
       return {
         precio,
         gastosVenta,
@@ -47,15 +67,29 @@ export class VentasService {
    */
   async registrar(bienId: string, usuarioId: string, d: DatosVenta) {
     const yo = await this.bienes.miembro(bienId, usuarioId);
-    if (yo.rol !== Rol.ADMINISTRADOR) throw new ForbiddenException('Solo quien administra registra la venta');
+    if (yo.rol !== Rol.ADMINISTRADOR)
+      throw new ForbiddenException('Solo quien administra registra la venta');
 
-    const { tipo, estado } = await this.votaciones.estadoDe(bienId, d.propuestaId);
-    if (tipo !== TipoPropuesta.VENDER) throw new ConflictException('Esa propuesta no es de venta');
-    if (estado !== 'APROBADA') throw new ConflictException('La venta todavía no está aprobada por los herederos');
-    if (await this.prisma.venta.findUnique({ where: { bienId } })) throw new ConflictException('Este bien ya se vendió');
+    const { tipo, estado } = await this.votaciones.estadoDe(
+      bienId,
+      d.propuestaId,
+    );
+    if (tipo !== TipoPropuesta.VENDER)
+      throw new ConflictException('Esa propuesta no es de venta');
+    if (estado !== 'APROBADA')
+      throw new ConflictException(
+        'La venta todavía no está aprobada por los herederos',
+      );
+    if (await this.prisma.venta.findUnique({ where: { bienId } }))
+      throw new ConflictException('Este bien ya se vendió');
 
-    const recibe = await this.prisma.participante.findFirst({ where: { id: d.recibeId, bienId, rol: { not: Rol.ASESOR } } });
-    if (!recibe) throw new BadRequestException('Quien recibe el dinero debe ser un heredero de esta casa');
+    const recibe = await this.prisma.participante.findFirst({
+      where: { id: d.recibeId, bienId, rol: { not: Rol.ASESOR } },
+    });
+    if (!recibe)
+      throw new BadRequestException(
+        'Quien recibe el dinero debe ser un heredero de esta casa',
+      );
     await this.simular(bienId, usuarioId, d.precio, d.gastosVenta); // valida precio, gastos y saldos antes de escribir
 
     // Cada paso es idempotente: si algo falla a la mitad, repetir la solicitud lo completa sin duplicar.
@@ -91,7 +125,10 @@ export class VentasService {
       });
       return this.vista(v);
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
         throw new ConflictException('Este bien ya se vendió');
       }
       throw error;
@@ -111,10 +148,17 @@ export class VentasService {
         include: { participante: { select: { nombre: true, orden: true } } },
         orderBy: { participante: { orden: 'asc' } },
       }),
-      this.prisma.asiento.groupBy({ by: ['participanteId'], where: { movimiento: { bienId } }, _sum: { pesos: true } }),
+      this.prisma.asiento.groupBy({
+        by: ['participanteId'],
+        where: { movimiento: { bienId } },
+        _sum: { pesos: true },
+      }),
     ]);
-    if (vigentes.length === 0) throw new ConflictException('Primero reparte las partes de la casa');
-    const saldo = new Map(sumas.map((s) => [s.participanteId, s._sum.pesos ?? 0n]));
+    if (vigentes.length === 0)
+      throw new ConflictException('Primero reparte las partes de la casa');
+    const saldo = new Map(
+      sumas.map((s) => [s.participanteId, s._sum.pesos ?? 0n]),
+    );
     return vigentes.map((v) => ({
       id: v.participanteId,
       nombre: v.participante.nombre,
@@ -125,7 +169,14 @@ export class VentasService {
     }));
   }
 
-  private vista(v: { id: string; propuestaId: string; recibeId: string; precio: bigint; gastos: bigint; fecha: Date }) {
+  private vista(v: {
+    id: string;
+    propuestaId: string;
+    recibeId: string;
+    precio: bigint;
+    gastos: bigint;
+    fecha: Date;
+  }) {
     return {
       id: v.id,
       propuestaId: v.propuestaId,

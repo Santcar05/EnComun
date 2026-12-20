@@ -17,10 +17,15 @@ const venta = z
     recibeId: z.uuid(),
     precio: pesos,
     gastosVenta: gastos,
-    fecha: z.iso.date().refine((f) => f <= hoyUtc(), 'La fecha no puede ser futura'),
+    fecha: z.iso
+      .date()
+      .refine((f) => f <= hoyUtc(), 'La fecha no puede ser futura'),
   })
   .strict()
-  .refine((v) => v.gastosVenta <= v.precio, 'Los gastos de venta no pueden superar el precio');
+  .refine(
+    (v) => v.gastosVenta <= v.precio,
+    'Los gastos de venta no pueden superar el precio',
+  );
 
 @ApiTags('venta')
 @Controller('bienes/:id/ventas')
@@ -29,12 +34,20 @@ export class VentasController {
   constructor(private readonly ventas: VentasService) {}
 
   @Post('simulacion')
-  simular(@UsuarioId() yo: string, @Param('id', IdValido) id: string, @Body(new ZodPipe(simulacion)) d: z.infer<typeof simulacion>) {
+  simular(
+    @UsuarioId() yo: string,
+    @Param('id', IdValido) id: string,
+    @Body(new ZodPipe(simulacion)) d: z.infer<typeof simulacion>,
+  ) {
     return this.ventas.simular(id, yo, d.precio, d.gastosVenta);
   }
 
   @Post()
-  registrar(@UsuarioId() yo: string, @Param('id', IdValido) id: string, @Body(new ZodPipe(venta)) d: z.infer<typeof venta>) {
+  registrar(
+    @UsuarioId() yo: string,
+    @Param('id', IdValido) id: string,
+    @Body(new ZodPipe(venta)) d: z.infer<typeof venta>,
+  ) {
     return this.ventas.registrar(id, yo, d);
   }
 
