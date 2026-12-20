@@ -34,6 +34,8 @@ model Bien {
   participantes Participante[]
   movimientos   Movimiento[]
   acuerdos      AcuerdoPago[]
+  propuestas    Propuesta[]
+  usos          UsoExclusivo[]
 
   @@map("bienes")
 }
@@ -54,6 +56,10 @@ model Participante {
   hechos               Movimiento[]    @relation("HechoPor")
   recibidos            Movimiento[]    @relation("Para")
   disputas             Disputa[]       @relation("AbiertaPor")
+  propuestasCreadas    Propuesta[]     @relation("CreadaPor")
+  pesosPropuesta       PesoPropuesta[]
+  votos                VotoPropuesta[]
+  ocupaciones          UsoExclusivo[]
   acuerdosComoDeudor   AcuerdoPago[]   @relation("Deudor")
   acuerdosComoAcreedor AcuerdoPago[]   @relation("Acreedor")
   registrados          Movimiento[]    @relation("RegistradoPor")
@@ -210,4 +216,97 @@ model Cuota {
 
   @@unique([acuerdoId, numero])
   @@map("cuotas")
+}
+
+enum TipoPropuesta {
+  ARRENDAR
+  REPARAR
+  VENDER
+  /// Un heredero ocupa el bien y compensa a los demás. Al aprobarse se puede aplicar.
+  USO_EXCLUSIVO
+  OTRO
+}
+
+enum Mayoria {
+  /// Más de la mitad de las partes.
+  SIMPLE
+  /// Al menos dos tercios de las partes.
+  DOS_TERCIOS
+  /// Todas las partes.
+  UNANIMIDAD
+}
+
+enum TipoVoto {
+  SI
+  NO
+  ABSTENCION
+}
+
+/// Una decisión que los herederos votan, ponderada por su parte al abrirla.
+/// El resultado (abierta, aprobada, rechazada, vencida) se calcula al leer a partir de los votos.
+model Propuesta {
+  id            String          @id @default(uuid()) @db.Uuid
+  bienId        String          @map("bien_id") @db.Uuid
+  tipo          TipoPropuesta
+  titulo        String
+  descripcion   String?
+  mayoria       Mayoria
+  cierra        DateTime        @db.Date
+  creadaPorId   String          @map("creada_por_id") @db.Uuid
+  creadaEn      DateTime        @default(now()) @map("creada_en")
+  /// Solo en USO_EXCLUSIVO: quién ocupa, cuánto compensa al mes y desde cuándo.
+  usoOcupanteId String?         @map("uso_ocupante_id") @db.Uuid
+  usoCanon      BigInt?         @map("uso_canon")
+  usoDesde      DateTime?       @map("uso_desde") @db.Date
+  bien          Bien            @relation(fields: [bienId], references: [id])
+  creadaPor     Participante    @relation("CreadaPor", fields: [creadaPorId], references: [id])
+  pesos         PesoPropuesta[]
+  votos         VotoPropuesta[]
+  uso           UsoExclusivo?
+
+  @@index([bienId, creadaEn])
+  @@map("propuestas")
+}
+
+/// La parte de cada heredero cuando se abrió la propuesta. Cambiar el reparto después no altera una votación en curso.
+model PesoPropuesta {
+  propuestaId    String       @map("propuesta_id") @db.Uuid
+  participanteId String       @map("participante_id") @db.Uuid
+  numerador      Int
+  denominador    Int
+  propuesta      Propuesta    @relation(fields: [propuestaId], references: [id])
+  participante   Participante @relation(fields: [participanteId], references: [id])
+
+  @@id([propuestaId, participanteId])
+  @@map("pesos_propuesta")
+}
+
+model VotoPropuesta {
+  propuestaId    String       @map("propuesta_id") @db.Uuid
+  participanteId String       @map("participante_id") @db.Uuid
+  voto           TipoVoto
+  emitidoEn      DateTime     @default(now()) @map("emitido_en")
+  propuesta      Propuesta    @relation(fields: [propuestaId], references: [id])
+  participante   Participante @relation(fields: [participanteId], references: [id])
+
+  @@id([propuestaId, participanteId])
+  @@map("votos_propuesta")
+}
+
+/// Un heredero ocupa el bien y paga un canon mensual a la comunidad. Nace de una propuesta aprobada.
+model UsoExclusivo {
+  id          String       @id @default(uuid()) @db.Uuid
+  bienId      String       @map("bien_id") @db.Uuid
+  propuestaId String       @unique @map("propuesta_id") @db.Uuid
+  ocupanteId  String       @map("ocupante_id") @db.Uuid
+  canon       BigInt
+  desde       DateTime     @db.Date
+  hasta       DateTime?    @db.Date
+  creadoEn    DateTime     @default(now()) @map("creado_en")
+  bien        Bien         @relation(fields: [bienId], references: [id])
+  propuesta   Propuesta    @relation(fields: [propuestaId], references: [id])
+  ocupante    Participante @relation(fields: [ocupanteId], references: [id])
+
+  @@index([bienId])
+  @@map("usos_exclusivos")
 }
