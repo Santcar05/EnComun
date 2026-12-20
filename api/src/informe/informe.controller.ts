@@ -12,7 +12,11 @@ export class InformeController {
   constructor(private readonly informe: InformeService) {}
 
   @Get()
-  async descargar(@UsuarioId() yo: string, @Param('id', IdValido) id: string, @Res() res: Response) {
+  async descargar(
+    @UsuarioId() yo: string,
+    @Param('id', IdValido) id: string,
+    @Res() res: Response,
+  ) {
     const { pdf, nombreArchivo } = await this.informe.generar(id, yo);
     res
       .set({
