@@ -1,0 +1,302 @@
+/* Dirección "plano de la casa". Los colores se usan por su papel, no por su nombre. */
+:root {
+  --fondo: #dfe5ea;
+  --lamina: #eef2f5;
+  --linea: #1d3c78;
+  --cuadricula: #1d3c7812;
+  --tinta: #14213a;
+  --tenue: #44526e;
+  --debe: #a53e18;
+  --ok: #1f6a46;
+  --acento: #f2c230;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --mono: 'Spline Sans Mono', ui-monospace, monospace;
+}
+
+* { box-sizing: border-box; margin: 0; }
+html { overflow-x: clip; }
+
+body {
+  overflow-x: clip;
+  color: var(--tinta);
+  font: 16px/1.55 'Archivo', system-ui, sans-serif;
+  background-color: var(--fondo);
+  background-image:
+    linear-gradient(var(--cuadricula) 1px, transparent 1px),
+    linear-gradient(90deg, var(--cuadricula) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.saltar { position: absolute; left: -999px; }
+.saltar:focus { left: 16px; top: 16px; background: var(--lamina); padding: 8px 12px; z-index: 1; }
+
+.marco { max-width: 1180px; margin: 0 auto; padding: 24px clamp(16px, 4vw, 40px) 80px; }
+.cabecera {
+  display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  border-bottom: 3px solid var(--linea); padding-bottom: 12px; margin-bottom: clamp(32px, 7vw, 64px);
+}
+.marca { font-stretch: 125%; font-weight: 800; text-transform: uppercase; color: var(--linea); text-decoration: none; }
+.sesion { display: flex; align-items: center; gap: 12px; font-weight: 600; }
+.sesion button { margin: 0; }
+
+h1 {
+  font-stretch: 125%; font-weight: 800; text-transform: uppercase; color: var(--linea);
+  font-size: clamp(2rem, 6vw, 4rem); line-height: 1; max-width: 16ch;
+}
+h2 { font-stretch: 110%; font-size: 1.05rem; margin-bottom: 8px; }
+.entrada { color: var(--tenue); font-size: 1.15rem; max-width: 52ch; margin-top: 20px; }
+main > section, .casa { margin-top: 40px; }
+main > section:first-of-type { margin-top: 0; }
+#contenido:focus { outline: none; }
+
+/* Formularios */
+label { display: grid; gap: 4px; font-size: 0.875rem; font-weight: 600; margin-top: 14px; }
+input, select {
+  font: inherit; font-weight: 400; color: inherit; background: #ffffffb0;
+  border: 1.5px solid var(--linea); border-radius: 0; padding: 11px 12px; min-width: 0;
+}
+input[aria-invalid='true'] { border-color: var(--debe); }
+.error { color: var(--debe); font-size: 0.9rem; font-weight: 600; margin-top: 8px; }
+.aviso { border-left: 4px solid var(--acento); padding: 8px 12px; background: var(--lamina); margin-bottom: 20px; }
+
+button {
+  margin-top: 16px; padding: 12px 20px; cursor: pointer;
+  background: var(--acento); color: var(--tinta); border: 1.5px solid var(--tinta);
+  font: 800 1rem 'Archivo', system-ui, sans-serif; font-stretch: 110%;
+  transition: transform 140ms var(--ease-out), opacity 140ms ease;
+}
+button:active:not(:disabled) { transform: scale(0.97); }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+button.secundario { background: transparent; padding: 8px 14px; font-size: 0.9rem; margin-top: 0; font-weight: 600; }
+@media (hover: hover) and (pointer: fine) {
+  button.secundario:hover:not(:disabled) { background: var(--lamina); }
+}
+:focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px; }
+
+.lamina { background: var(--lamina); border: 1.5px solid var(--linea); padding: 20px; margin-top: 24px; }
+.lamina:first-child { margin-top: 0; }
+
+/* Acceso */
+.acceso { max-width: 420px; margin-top: 40px; background: var(--lamina); border: 1.5px solid var(--linea); padding: 20px; }
+.pestanas { display: grid; grid-template-columns: 1fr 1fr; }
+.pestanas button { margin: 0; background: transparent; border-color: var(--linea); font-size: 0.95rem; }
+.pestanas button + button { border-left: 0; }
+.pestanas button[aria-pressed='true'] { background: var(--linea); color: var(--lamina); }
+
+/* Lista de casas */
+.filas { list-style: none; padding: 0; margin-top: 32px; max-width: 640px; border-top: 3px double var(--linea); }
+.filas a {
+  display: flex; justify-content: space-between; gap: 16px; padding: 16px 4px;
+  color: inherit; text-decoration: none; border-bottom: 1px solid #1d3c7855;
+  transition: padding-left 160ms var(--ease-out);
+}
+.filas b { font-stretch: 110%; font-size: 1.15rem; }
+.filas span { color: var(--tenue); }
+@media (hover: hover) and (pointer: fine) {
+  .filas a:hover { padding-left: 14px; }
+}
+main > .lamina { max-width: 460px; margin-top: 48px; }
+
+/* La casa */
+.casa { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+.casa aside { display: grid; gap: 24px; }
+.casa aside .lamina { margin-top: 0; }
+
+/* Lámina de arquitectura: el plano se queda a la vista mientras se baja por los formularios. */
+.lamina-plano { position: sticky; top: 16px; margin: 12px 0 0; }
+.plano {
+  position: relative; aspect-ratio: 4 / 3; list-style: none; padding: 0;
+  background: var(--lamina); border: 3px solid var(--linea);
+}
+.rotulo {
+  display: flex; justify-content: space-between; gap: 12px; margin-top: -3px; padding: 8px 12px;
+  border: 3px solid var(--linea); border-top-width: 1.5px; background: var(--lamina);
+  font: 600 0.75rem var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--linea);
+}
+.plano.vacio { display: grid; place-items: center; padding: 24px; text-align: center; color: var(--tenue); }
+.cuarto {
+  position: absolute; display: flex; flex-direction: column; justify-content: space-between;
+  padding: 10px 12px; border: 3px solid var(--linea); background: var(--lamina); overflow: hidden; min-width: 0;
+  animation: entra 220ms var(--ease-out) backwards; animation-delay: calc(var(--i) * 40ms);
+}
+.cuarto b { font-stretch: 80%; font-weight: 800; text-transform: uppercase; font-size: clamp(0.85rem, 2.2vw, 1.25rem); line-height: 1.1; overflow-wrap: anywhere; }
+.cuarto .parte { font-family: var(--mono); font-weight: 600; font-size: clamp(0.85rem, 2vw, 1.4rem); color: var(--linea); }
+.cuarto.yo::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 5px; background: var(--acento); }
+@keyframes entra { from { opacity: 0; transform: translateY(8px); } }
+
+.personas { list-style: none; padding: 0; }
+.personas > li { padding: 12px 0; border-top: 1px dashed #1d3c7866; display: grid; gap: 8px; }
+.personas > li:first-child { border-top: 0; padding-top: 4px; }
+.rol, .etiqueta { color: var(--tenue); font-size: 0.875rem; }
+.rol { display: block; }
+.personas button { justify-self: start; }
+.enlace { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.enlace small { grid-column: 1 / -1; color: var(--tenue); }
+.enlace input { font-family: var(--mono); font-size: 0.8rem; }
+
+.reparto label { grid-template-columns: 1fr 7.5rem; align-items: center; font-weight: 400; margin-top: 8px; }
+.reparto input { font-family: var(--mono); text-align: right; }
+.estado { margin-top: 14px; font-weight: 600; color: var(--debe); }
+.estado.ok { color: var(--ok); }
+
+@media (max-width: 820px) {
+  .casa { grid-template-columns: 1fr; }
+  .plano { aspect-ratio: 1 / 1.1; }
+  .lamina-plano { position: static; }
+}
+@media (pointer: coarse) {
+  button, input, select { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+
+/* Saldos en el plano */
+.cuarto .relleno {
+  position: absolute; inset: 0; transform-origin: bottom; transform: scaleY(var(--nivel, 0));
+  transition: transform 280ms var(--ease-out);
+}
+.cuarto.debe .relleno { background: #a53e1826; }
+.cuarto.recibe .relleno { background: #1d3c7824; }
+.cuarto > .encabezado, .cuarto > b, .cuarto > .pie { position: relative; }
+.cuarto .encabezado { display: grid; gap: 6px; justify-items: start; }
+.cuarto .pie { display: grid; gap: 2px; }
+.cuarto .saldo { font-weight: 800; font-size: clamp(0.75rem, 1.8vw, 1rem); }
+.cuarto.debe .saldo { color: var(--debe); }
+.cuarto.recibe .saldo { color: var(--linea); }
+.cuarto .parte { font-size: clamp(0.75rem, 1.6vw, 1rem); color: var(--tenue); }
+
+/* La casa: plano, formulario y libro en una columna; personas y reparto en la otra */
+.principal { display: grid; gap: 32px; min-width: 0; }
+.principal .lamina { margin-top: 0; }
+.lamina-plano { position: static; }
+.nota { color: var(--tenue); max-width: 52ch; }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.anotar input[type='file'] { padding: 8px; background: transparent; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.previa { margin-top: 16px; border-top: 3px double var(--linea); padding-top: 10px; font-size: 0.9rem; }
+.previa ul { list-style: none; padding: 0; margin-top: 6px; }
+.previa li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-bottom: 1px dotted #1d3c7855; }
+
+/* Libro */
+.libro { list-style: none; padding: 0; margin-top: 8px; border-top: 3px double var(--linea); }
+.mov {
+  display: grid; grid-template-columns: 7.5rem 1fr auto; gap: 16px; align-items: baseline;
+  padding: 14px 0; border-bottom: 1px solid #1d3c7855;
+}
+.mov time { font: 600 0.8rem var(--mono); text-transform: uppercase; color: var(--tenue); }
+.mov .detalle { display: grid; gap: 2px; min-width: 0; }
+.mov .detalle b { overflow-wrap: anywhere; }
+.mov .quien { color: var(--tenue); font-size: 0.9rem; }
+.mov .monto { font-weight: 600; }
+.mov.reversado b, .mov.reversado .monto { text-decoration: line-through; color: var(--tenue); }
+.mov.reverso .monto::before { content: '↺ '; }
+.soportes { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.85rem; }
+.soportes a { color: var(--linea); }
+.enlace-boton { justify-self: start; margin-top: 6px; }
+.reverso { margin-top: 8px; display: grid; gap: 8px; }
+.reverso div { display: flex; gap: 8px; flex-wrap: wrap; }
+.reverso button { margin-top: 0; }
+
+@media (max-width: 820px) {
+  .dos { grid-template-columns: 1fr; }
+  .mov { grid-template-columns: 1fr auto; }
+  .mov time { grid-column: 1 / -1; }
+}
+.mov .enlace-boton { border: 0; padding: 2px 0; font-size: 0.85rem; text-decoration: underline; text-underline-offset: 3px; color: var(--linea); }
+
+/* Acabado: el título de la casa cede protagonismo al plano; los controles nativos toman el estilo de la lámina */
+.titulo-casa { font-size: clamp(1.75rem, 4.2vw, 2.75rem); max-width: 22ch; }
+.cabecera + main .entrada, .titulo-casa + .entrada { margin-top: 8px; }
+.titulo-casa ~ .casa { margin-top: 28px; }
+input[type='file']::file-selector-button {
+  margin: 0 12px 0 0; padding: 7px 12px; cursor: pointer; border: 1.5px solid var(--linea);
+  background: var(--lamina); color: var(--linea); font: 600 0.85rem 'Archivo', system-ui, sans-serif;
+}
+input[type='date'] { font-family: var(--mono); font-size: 0.9rem; }
+select { appearance: none; padding-right: 2.2rem; background-image: linear-gradient(45deg, transparent 50%, var(--linea) 50%), linear-gradient(135deg, var(--linea) 50%, transparent 50%); background-position: calc(100% - 18px) 55%, calc(100% - 13px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
+
+/* Etapa 4: pagos, disputas y acuerdos */
+.paz { list-style: none; padding: 0; }
+.paz li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px dashed #1d3c7866; }
+.paz li:first-child { border-top: 0; padding-top: 0; }
+.paz .mono { font-weight: 600; }
+.paz button { margin: 0; }
+.mov { position: relative; }
+.mov.en-disputa::before { content: ''; position: absolute; left: -14px; top: 0; bottom: 0; width: 4px; background: var(--acento); }
+.disputa { font-size: 0.875rem; padding: 6px 10px; border-left: 3px solid var(--tenue); background: #ffffff70; display: grid; gap: 4px; justify-items: start; }
+.disputa.abierta { border-color: var(--acento); }
+.disputa.resuelta, .disputa.retirada { color: var(--tenue); }
+.acuerdos { list-style: none; padding: 0; display: grid; gap: 16px; margin-top: 8px; }
+.acuerdo { border: 1.5px solid var(--linea); background: var(--lamina); padding: 14px 16px; display: grid; gap: 8px; }
+.acuerdo header { display: flex; justify-content: space-between; gap: 12px; }
+.acuerdo .situacion { font-size: 0.875rem; font-weight: 600; color: var(--tenue); }
+.acuerdo.incumplido .situacion { color: var(--debe); }
+.acuerdo.cumplido .situacion, .acuerdo.al_dia .situacion { color: var(--ok); }
+.acuerdo.cancelado { opacity: 0.65; }
+.cuotas { list-style: none; padding: 0; display: grid; }
+.cuota { display: grid; grid-template-columns: 1fr auto auto auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px dotted #1d3c7855; font-size: 0.9rem; }
+.cuota.pagada { color: var(--tenue); }
+.cuota.vencida .estado-cuota { color: var(--debe); font-weight: 600; }
+.cuota button, .acciones button { margin: 0; }
+.acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+.proponer { margin-top: 20px; border-top: 3px double var(--linea); padding-top: 12px; }
+.proponer summary { cursor: pointer; font-weight: 600; font-stretch: 110%; }
+.proponer .anotar { margin-top: 8px; }
+@media (max-width: 820px) {
+  .paz li { grid-template-columns: 1fr auto; }
+  .paz li button { grid-column: 1 / -1; justify-self: start; }
+  .cuota { grid-template-columns: 1fr auto; }
+}
+
+/* Etapa 5: decisiones y uso exclusivo */
+.propuestas, .usos { list-style: none; padding: 0; display: grid; gap: 16px; margin-top: 8px; }
+.propuesta { border: 1.5px solid var(--linea); background: var(--lamina); padding: 14px 16px; display: grid; gap: 10px; }
+.propuesta header { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; }
+.estado-propuesta { font: 600 0.75rem var(--mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--linea); white-space: nowrap; }
+.propuesta.aprobada .estado-propuesta { color: var(--ok); }
+.propuesta.rechazada .estado-propuesta, .propuesta.vencida .estado-propuesta { color: var(--debe); }
+.meta-propuesta { color: var(--tenue); font-size: 0.875rem; }
+.papeletas { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 0.85rem; color: var(--tenue); }
+.votos { display: flex; gap: 8px; flex-wrap: wrap; }
+.votos button { margin: 0; }
+.votos button[aria-pressed='true'] { background: var(--linea); color: var(--lamina); }
+.barra-votos { position: relative; padding-top: 6px; }
+.barra-votos .tramos { display: flex; height: 18px; border: 1.5px solid var(--linea); background: repeating-linear-gradient(135deg, transparent 0 5px, #1d3c7814 5px 6px); }
+.barra-votos .tramos span { display: block; height: 100%; transition: width 280ms var(--ease-out); }
+.barra-votos .si { background: var(--linea); }
+.barra-votos .no { background: var(--debe); }
+.barra-votos .abstencion { background: var(--tenue); opacity: 0.5; }
+.barra-votos .meta { position: absolute; top: 0; height: 30px; width: 0; border-left: 2px dashed var(--tinta); transform: translateX(-1px); }
+.barra-votos .meta::after { content: 'meta'; position: absolute; top: -2px; left: 4px; font: 600 0.65rem var(--mono); text-transform: uppercase; color: var(--tinta); }
+.leyenda { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 6px; font: 600 0.75rem var(--mono); color: var(--tenue); }
+.uso { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; border: 1.5px solid var(--linea); background: var(--lamina); padding: 14px 16px; }
+.uso > div:first-child { display: grid; gap: 2px; }
+.uso.terminado { opacity: 0.7; }
+.uso .acciones { flex-direction: column; align-items: stretch; }
+.cuarto .etiqueta-ocupa { position: relative; font: 600 0.65rem var(--mono); text-transform: uppercase; letter-spacing: 0.05em; border: 1px solid var(--linea); padding: 1px 6px; color: var(--linea); background: var(--lamina); }
+.cuarto.ocupa { background-image: repeating-linear-gradient(135deg, transparent 0 10px, #1d3c7810 10px 11px); }
+@media (max-width: 820px) {
+  .uso { flex-direction: column; }
+  .uso .acciones { flex-direction: row; flex-wrap: wrap; }
+}
+
+/* Etapa 6: compra de una parte, venta e informe */
+.descarga { color: var(--linea); font-weight: 600; text-underline-offset: 3px; }
+.ofertas { list-style: none; padding: 0; display: grid; gap: 12px; margin-top: 8px; }
+.oferta { display: flex; justify-content: space-between; gap: 16px; align-items: flex-start; border: 1.5px solid var(--linea); background: var(--lamina); padding: 12px 16px; }
+.oferta > div:first-child { display: grid; gap: 2px; }
+.oferta.rechazada, .oferta.cancelada { opacity: 0.65; }
+.oferta .acciones { flex-direction: column; align-items: stretch; }
+.liquidacion { margin-top: 16px; overflow-x: auto; }
+.liquidacion table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.liquidacion th { text-align: left; font-size: 0.75rem; color: var(--tenue); border-bottom: 1.5px solid var(--linea); padding: 6px 8px 6px 0; }
+.liquidacion td { padding: 9px 8px 9px 0; border-bottom: 1px solid #1d3c7840; white-space: nowrap; }
+.liquidacion .neto { font-weight: 600; color: var(--linea); }
+.liquidacion tr.pone .neto { color: var(--debe); }
+.registrar-venta { display: grid; gap: 4px; margin-top: 20px; border-top: 3px double var(--linea); padding-top: 12px; justify-items: start; }
+.vendida { border-left: 4px solid var(--acento); background: var(--lamina); padding: 12px 16px; max-width: 60ch; }
+@media (max-width: 820px) {
+  .oferta { flex-direction: column; }
+  .oferta .acciones { flex-direction: row; flex-wrap: wrap; }
+}

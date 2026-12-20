@@ -1,0 +1,18 @@
+# API en Render. La base de datos va aparte (Neon, PostgreSQL gestionado) y su URL se pega en el panel como DATABASE_URL.
+services:
+  - type: web
+    name: encomun-api
+    runtime: docker
+    dockerfilePath: ./api/Dockerfile
+    dockerContext: ./api
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false # se pega a mano: es un secreto
+      - key: JWT_SECRET
+        generateValue: true # Render genera un valor aleatorio largo
+      - key: COOKIE_SEGURA
+        value: "true" # la web se sirve por HTTPS
+      - key: LIMITE_ACCESO
+        value: "10"

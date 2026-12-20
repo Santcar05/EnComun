@@ -1,0 +1,38 @@
+name: encomun
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: encomun
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-encomun} # solo desarrollo local
+      POSTGRES_DB: encomun
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - datos:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U encomun"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./api
+    environment:
+      DATABASE_URL: postgresql://encomun:${POSTGRES_PASSWORD:-encomun}@db:5432/encomun
+      JWT_SECRET: ${JWT_SECRET:-solo-desarrollo-cambia-esta-clave-000000} # solo desarrollo local
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build: ./web
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      - api
+
+volumes:
+  datos:
