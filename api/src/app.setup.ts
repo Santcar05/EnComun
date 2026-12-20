@@ -5,6 +5,9 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 export function setupApp<T extends INestApplication>(app: T): T {
   app.setGlobalPrefix('api');
   app.enableShutdownHooks();
+  // No anunciar qué servidor hay detrás: no ayuda a nadie salvo a quien busque versiones con fallos conocidos.
+  const servidor = app.getHttpAdapter().getInstance() as { disable?: (clave: string) => void };
+  servidor.disable?.('x-powered-by');
   const config = new DocumentBuilder()
     .setTitle('EnComún API')
     .setVersion('0.1')
