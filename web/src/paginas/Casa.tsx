@@ -8,6 +8,8 @@ import { Usos } from '../decisiones/Usos.tsx';
 import { Anotar } from '../libro/Anotar.tsx';
 import { Libro } from '../libro/Libro.tsx';
 import { Paz } from '../pagos/Paz.tsx';
+import { Compras } from '../ventas/Compras.tsx';
+import { Venta } from '../ventas/Venta.tsx';
 import { Plano } from '../plano/Plano.tsx';
 import { Reparto, type ParteEnviada } from '../plano/Reparto.tsx';
 
@@ -48,7 +50,12 @@ export function Casa() {
   return (
     <>
       <h1 className="titulo-casa">{casa.nombre}</h1>
-      <p className="entrada">{casa.ciudad}</p>
+      <p className="entrada">
+        {casa.ciudad} ·{' '}
+        <a className="descarga" href={`/api/bienes/${id}/informe`} download>
+          Descargar el estado de cuentas (PDF)
+        </a>
+      </p>
 
       <div className="casa">
         <div className="principal">
@@ -89,6 +96,16 @@ export function Casa() {
           <section aria-labelledby="titulo-usos">
             <h2 id="titulo-usos">Uso exclusivo</h2>
             <Usos casa={casa} />
+          </section>
+
+          <section aria-labelledby="titulo-compras">
+            <h2 id="titulo-compras">Comprar la parte de otro</h2>
+            <Compras casa={casa} />
+          </section>
+
+          <section aria-labelledby="titulo-venta">
+            <h2 id="titulo-venta">Vender la casa</h2>
+            <Venta casa={casa} />
           </section>
         </div>
 
