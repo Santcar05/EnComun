@@ -205,3 +205,66 @@ movimiento editándolo; confiar en el `Content-Type` del cliente; olvidar los l�
 - Los soportes se guardan en la base (hasta 5 por movimiento); en producción irían a almacenamiento de objetos.
 - Las disputas, los pagos entre herederos y los acuerdos de pago llegan en la etapa 4.
 - El libro muestra los últimos 200 movimientos; falta paginar.
+
+## Capítulo 4. Pagos, disputas y acuerdos
+
+### Teoría
+- **Un pago no se reparte, se compensa:** si Beto le paga $500 a Ana, a Beto le suben $500 y a Ana le bajan $500.
+  Los dos se acercan a cero. Sigue habiendo asientos que suman cero, y el saldo sigue siendo una suma.
+- **Transferencias que dejan todo a paz:** se empareja al que más debe con al que más le deben y se repite.
+  Cada pago salda al menos a una persona, así que hay a lo sumo *n − 1* pagos. Encontrar el mínimo absoluto es
+  un problema NP-difícil (equivale a particionar en subconjuntos que suman cero); la heurística es corta, exacta
+  y determinista, que es lo que importa aquí.
+- **Máquinas de estado:** una disputa pasa de `ABIERTA` a `RESUELTA` o `RETIRADA` y no vuelve. Un acuerdo pasa de
+  `PROPUESTO` a `VIGENTE` o `CANCELADO`. Las transiciones válidas se escriben en la consulta: `UPDATE … WHERE
+  estado = 'ABIERTA'`. Si cambia 0 filas, otra persona llegó primero y se responde 409.
+- **Estado derivado, no guardado:** si una cuota está pagada, vencida o pendiente se calcula al leer, mirando si
+  su pago fue reversado y qué día es hoy. Un dato guardado se desactualizaría; uno calculado no.
+- **Quién puede qué:** el acreedor es el único que acepta (nadie compromete a otro a recibir en cuotas); quien
+  debe o administra propone; quien abrió una disputa la retira; solo quien administra la resuelve.
+- **Restricciones en la base:** un índice único parcial (`WHERE estado = 'ABIERTA'`) impide dos disputas abiertas de
+  la misma persona; un `CHECK` impide un pago sin destinatario o a uno mismo.
+- **Valores nuevos en un `enum` de PostgreSQL:** no se pueden usar dentro de la misma transacción que los crea;
+  por eso el `CHECK` compara como texto (`tipo::text = 'PAGO'`).
+- **Un error de conexión no es "sin sesión":** un 401 significa que no hay sesión; un 503, que el servidor no
+  respondió. Confundirlos saca al usuario de su cuenta cada vez que la red parpadea.
+
+### Dónde verlo
+| Concepto | Archivo |
+|---|---|
+| Transferencias a paz | `api/src/dominio/transferencias.ts` |
+| Cuotas con fin de mes y pesos sobrantes | `api/src/dominio/cuotas.ts` |
+| Pago con cuota, reverso y estado derivado | `api/src/libro/libro.service.ts` (`registrarPago`), `api/src/acuerdos/acuerdos.service.ts` (`presentar`) |
+| Disputas y transiciones | `api/src/disputas/disputas.service.ts` |
+| Índice único parcial y `CHECK` | `api/prisma/migrations/*_pagos_disputas_acuerdos/migration.sql` |
+| Panel "Para quedar a paz" | `web/src/pagos/Paz.tsx` |
+| Fallo de conexión vs. sin sesión | `web/src/App.tsx` y `web/src/App.test.tsx` |
+
+### Ejercicios
+1. Con saldos de −70, +30, +25 y +15 calcula a mano las transferencias y compáralas con `transferir`.
+2. Reversa un pago que pagaba una cuota y observa cómo la cuota vuelve a "Pendiente" sin tocar la cuota.
+3. Cambia la fecha de una cuota a una pasada con SQL y mira el acuerdo pasar a "Incumplido".
+4. Abre dos pestañas e intenta resolver la misma disputa a la vez. ¿Quién gana y qué ve el otro?
+
+### Preguntas de entrevista
+- **¿Por qué calcular el estado de una cuota al leer?** Porque depende de algo que cambia (un reverso, el
+  calendario). Guardarlo obliga a mantenerlo sincronizado; calcularlo no.
+- **¿Cómo evitas que dos personas cierren la misma disputa?** Con la condición de estado dentro del `UPDATE` y
+  revisando cuántas filas cambió. No se lee primero y se escribe después: eso deja una ventana de carrera.
+- **¿Qué pasa si se reversa un pago que cubría una cuota?** La cuota guarda el id del pago; el pago queda
+  reversado, así que la cuota se lee como pendiente y se puede volver a pagar. El historial no se toca.
+- **¿Por qué la heurística de transferencias no es óptima y por qué está bien?** Minimizar pagos es NP-difícil;
+  con 4 o 5 herederos la diferencia con el óptimo es de, a lo sumo, uno o dos pagos, y la heurística es
+  predecible, explicable y rápida.
+- **¿Por qué 409 y no 400 al abrir una segunda disputa?** La solicitud es válida; el conflicto es con el estado
+  actual de los datos.
+
+### Errores comunes
+Guardar estados que se pueden derivar; leer-y-luego-escribir sin condición en el `UPDATE`; tratar cualquier
+error de red como cierre de sesión; permitir que el deudor acepte su propio acuerdo.
+
+### Limitaciones conocidas
+- Un acuerdo no impide pagos fuera de él ni descuenta intereses o mora: solo ordena cuotas fijas.
+- Un acreedor sin cuenta no puede aceptar; hay que invitarlo primero.
+- Las disputas no tienen hilo de comentarios: se abre una, se resuelve o se retira.
+- La suma de acuerdos abiertos de una persona puede superar su deuda, porque cada propuesta se valida por separado.
