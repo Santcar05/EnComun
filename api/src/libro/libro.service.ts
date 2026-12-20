@@ -162,6 +162,7 @@ export class LibroService {
       ...this.resumir(m),
       hechoPor: m.hechoPor.nombre,
       registradoPor: m.registradoPor.nombre,
+      registradoPorId: m.registradoPorId,
       estado: m.tipo === TipoMovimiento.REVERSO ? 'reverso' : m.reversadoPor ? 'reversado' : 'vigente',
       soportes: m.soportes,
     }));
