@@ -150,3 +150,67 @@ main > .lamina { max-width: 460px; margin-top: 48px; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* Saldos en el plano */
+.cuarto .relleno {
+  position: absolute; inset: 0; transform-origin: bottom; transform: scaleY(var(--nivel, 0));
+  transition: transform 280ms var(--ease-out);
+}
+.cuarto.debe .relleno { background: #a53e1826; }
+.cuarto.recibe .relleno { background: #1d3c7824; }
+.cuarto > b, .cuarto > .pie { position: relative; }
+.cuarto .pie { display: grid; gap: 2px; }
+.cuarto .saldo { font-weight: 800; font-size: clamp(0.75rem, 1.8vw, 1rem); }
+.cuarto.debe .saldo { color: var(--debe); }
+.cuarto.recibe .saldo { color: var(--linea); }
+.cuarto .parte { font-size: clamp(0.75rem, 1.6vw, 1rem); color: var(--tenue); }
+
+/* La casa: plano, formulario y libro en una columna; personas y reparto en la otra */
+.principal { display: grid; gap: 32px; min-width: 0; }
+.principal .lamina { margin-top: 0; }
+.lamina-plano { position: static; }
+.nota { color: var(--tenue); max-width: 52ch; }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.anotar input[type='file'] { padding: 8px; background: transparent; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.previa { margin-top: 16px; border-top: 3px double var(--linea); padding-top: 10px; font-size: 0.9rem; }
+.previa ul { list-style: none; padding: 0; margin-top: 6px; }
+.previa li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-bottom: 1px dotted #1d3c7855; }
+
+/* Libro */
+.libro { list-style: none; padding: 0; margin-top: 8px; border-top: 3px double var(--linea); }
+.mov {
+  display: grid; grid-template-columns: 7.5rem 1fr auto; gap: 16px; align-items: baseline;
+  padding: 14px 0; border-bottom: 1px solid #1d3c7855;
+}
+.mov time { font: 600 0.8rem var(--mono); text-transform: uppercase; color: var(--tenue); }
+.mov .detalle { display: grid; gap: 2px; min-width: 0; }
+.mov .detalle b { overflow-wrap: anywhere; }
+.mov .quien { color: var(--tenue); font-size: 0.9rem; }
+.mov .monto { font-weight: 600; }
+.mov.reversado b, .mov.reversado .monto { text-decoration: line-through; color: var(--tenue); }
+.mov.reverso .monto::before { content: '↺ '; }
+.soportes { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.85rem; }
+.soportes a { color: var(--linea); }
+.enlace-boton { justify-self: start; margin-top: 6px; }
+.reverso { margin-top: 8px; display: grid; gap: 8px; }
+.reverso div { display: flex; gap: 8px; flex-wrap: wrap; }
+.reverso button { margin-top: 0; }
+
+@media (max-width: 820px) {
+  .dos { grid-template-columns: 1fr; }
+  .mov { grid-template-columns: 1fr auto; }
+  .mov time { grid-column: 1 / -1; }
+}
+.mov .enlace-boton { border: 0; padding: 2px 0; font-size: 0.85rem; text-decoration: underline; text-underline-offset: 3px; color: var(--linea); }
+
+/* Acabado: el título de la casa cede protagonismo al plano; los controles nativos toman el estilo de la lámina */
+.titulo-casa { font-size: clamp(1.75rem, 4.2vw, 2.75rem); max-width: 22ch; }
+.cabecera + main .entrada, .titulo-casa + .entrada { margin-top: 8px; }
+.titulo-casa ~ .casa { margin-top: 28px; }
+input[type='file']::file-selector-button {
+  margin: 0 12px 0 0; padding: 7px 12px; cursor: pointer; border: 1.5px solid var(--linea);
+  background: var(--lamina); color: var(--linea); font: 600 0.85rem 'Archivo', system-ui, sans-serif;
+}
+input[type='date'] { font-family: var(--mono); font-size: 0.9rem; }
+select { appearance: none; padding-right: 2.2rem; background-image: linear-gradient(45deg, transparent 50%, var(--linea) 50%), linear-gradient(135deg, var(--linea) 50%, transparent 50%); background-position: calc(100% - 18px) 55%, calc(100% - 13px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
