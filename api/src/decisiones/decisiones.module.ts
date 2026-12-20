@@ -10,5 +10,6 @@ import { VotacionesService } from './votaciones.service.js';
   imports: [BienesModule, LibroModule],
   controllers: [VotacionesController, UsosController],
   providers: [VotacionesService, UsosService],
+  exports: [VotacionesService],
 })
 export class DecisionesModule {}

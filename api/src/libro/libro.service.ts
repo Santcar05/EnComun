@@ -162,7 +162,7 @@ export class LibroService {
   }
 
   /** Un pago mueve dinero de una persona a otra: no se reparte, solo acerca a ambas a cero. */
-  private async registrarPago(
+  async registrarPago(
     tx: Prisma.TransactionClient,
     bienId: string,
     registradoPorId: string,
