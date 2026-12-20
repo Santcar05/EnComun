@@ -48,7 +48,8 @@ export class InformeService {
 
     const titulo = (t: string) => {
       if (doc.y > 650) doc.addPage();
-      doc.moveDown(1.2).font('Helvetica-Bold').fontSize(12).text(t.toUpperCase());
+      doc.x = 54; // el cursor se queda en la columna de importes después de cada fila
+      doc.moveDown(1.2).font('Helvetica-Bold').fontSize(12).text(t.toUpperCase(), 54, doc.y);
       doc.moveTo(54, doc.y + 2).lineTo(558, doc.y + 2).lineWidth(0.8).stroke('#1d3c78');
       doc.moveDown(0.6).font('Helvetica').fontSize(10).fillColor('#14213a');
     };
@@ -57,6 +58,7 @@ export class InformeService {
       const y = doc.y;
       doc.text(izquierda, 54, y, { width: 360 });
       doc.text(derecha, 420, y, { width: 138, align: 'right' });
+      doc.x = 54;
       doc.y = Math.max(doc.y, y + 14);
     };
 
