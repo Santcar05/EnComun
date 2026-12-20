@@ -33,3 +33,48 @@ Un capítulo por etapa: teoría, dónde verla, ejercicios, preguntas de entrevis
 ### Errores comunes
 Usar `float` para dinero; borrar registros "para corregir"; validar que la suma sea 1 con decimales; mezclar
 reglas legales con acuerdos de la familia.
+
+## Capítulo 1. La base: Node, NestJS, Prisma y React
+
+### Teoría
+- **Node y el event loop:** un solo hilo ejecuta tu JavaScript. Las esperas de red y disco se delegan y vuelven
+  como promesas; `await` cede el turno. Un cálculo pesado y síncrono bloquea a todos los usuarios.
+  En Spring clásico, en cambio, cada petición suele tener su propio hilo.
+- **ESM:** el proyecto usa módulos estándar. Por eso los `import` locales terminan en `.js` aunque el archivo sea `.ts`.
+- **NestJS:** `@Module` agrupa, `@Controller` recibe HTTP y los proveedores (`@Injectable`) se inyectan por el
+  constructor. Es el mismo modelo mental de Spring.
+- **Prisma:** el esquema es la fuente; de él salen el cliente tipado y las migraciones SQL, que se versionan.
+- **React y TanStack Query:** los datos del servidor no se copian a `useState`. Se piden con `useQuery`, que da
+  los estados de carga, éxito y error, y guarda en caché.
+- **Proxy en vez de CORS:** la web y la API se sirven desde el mismo origen (Vite en desarrollo, nginx en Docker).
+
+### Dónde verlo
+| Concepto | Archivo |
+|---|---|
+| Fallar al arrancar si falta configuración | `api/src/config/env.ts` y su prueba |
+| Inyección de dependencias | `api/src/health/health.controller.ts` |
+| La misma configuración en pruebas y producción | `api/src/app.setup.ts` |
+| Pruebas contra una base real | `api/test/health.e2e-spec.ts` |
+| Estados de carga y error | `web/src/paginas/Inicio.tsx` |
+| Imagen en dos fases | `api/Dockerfile` |
+
+### Ejercicios
+1. Apaga la base (`docker compose stop db`), recarga la web y explica cada paso hasta el mensaje de error.
+2. Agrega a `env.ts` una variable obligatoria, escribe primero la prueba y haz que pase.
+3. Agrega el campo `direccion` a `Bien` y genera la migración. Lee el SQL que produce.
+
+### Preguntas de entrevista
+- **¿Qué es el event loop?** El ciclo que reparte el único hilo entre las tareas listas. Lo que espera E/S no
+  lo ocupa.
+- **¿Por qué 503 y no 500 en `/health`?** 503 dice "no disponible por ahora", y un balanceador puede sacar la
+  instancia de rotación. El detalle del error se registra, no se envía.
+- **¿Por qué Testcontainers y no una base en memoria?** Se prueba el mismo motor de producción, con su SQL,
+  sus tipos y sus bloqueos.
+- **¿Para qué la imagen en dos fases?** Se compila en una y se ejecuta en otra sin el código fuente.
+
+### Errores comunes
+Olvidar el `.js` en los `import`; lanzar promesas sin `await`; exponer el mensaje interno de un error; subir `.env`.
+
+### Limitación conocida
+La imagen de la API conserva las dependencias de desarrollo porque aplica migraciones al arrancar. En la etapa 7
+se separa la migración del arranque y se adelgaza la imagen.
