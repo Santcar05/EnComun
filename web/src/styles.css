@@ -214,3 +214,36 @@ input[type='file']::file-selector-button {
 }
 input[type='date'] { font-family: var(--mono); font-size: 0.9rem; }
 select { appearance: none; padding-right: 2.2rem; background-image: linear-gradient(45deg, transparent 50%, var(--linea) 50%), linear-gradient(135deg, var(--linea) 50%, transparent 50%); background-position: calc(100% - 18px) 55%, calc(100% - 13px) 55%; background-size: 5px 5px; background-repeat: no-repeat; }
+
+/* Etapa 4: pagos, disputas y acuerdos */
+.paz { list-style: none; padding: 0; }
+.paz li { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px dashed #1d3c7866; }
+.paz li:first-child { border-top: 0; padding-top: 0; }
+.paz .mono { font-weight: 600; }
+.paz button { margin: 0; }
+.mov { position: relative; }
+.mov.en-disputa::before { content: ''; position: absolute; left: -14px; top: 0; bottom: 0; width: 4px; background: var(--acento); }
+.disputa { font-size: 0.875rem; padding: 6px 10px; border-left: 3px solid var(--tenue); background: #ffffff70; display: grid; gap: 4px; justify-items: start; }
+.disputa.abierta { border-color: var(--acento); }
+.disputa.resuelta, .disputa.retirada { color: var(--tenue); }
+.acuerdos { list-style: none; padding: 0; display: grid; gap: 16px; margin-top: 8px; }
+.acuerdo { border: 1.5px solid var(--linea); background: var(--lamina); padding: 14px 16px; display: grid; gap: 8px; }
+.acuerdo header { display: flex; justify-content: space-between; gap: 12px; }
+.acuerdo .situacion { font-size: 0.875rem; font-weight: 600; color: var(--tenue); }
+.acuerdo.incumplido .situacion { color: var(--debe); }
+.acuerdo.cumplido .situacion, .acuerdo.al_dia .situacion { color: var(--ok); }
+.acuerdo.cancelado { opacity: 0.65; }
+.cuotas { list-style: none; padding: 0; display: grid; }
+.cuota { display: grid; grid-template-columns: 1fr auto auto auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px dotted #1d3c7855; font-size: 0.9rem; }
+.cuota.pagada { color: var(--tenue); }
+.cuota.vencida .estado-cuota { color: var(--debe); font-weight: 600; }
+.cuota button, .acciones button { margin: 0; }
+.acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+.proponer { margin-top: 20px; border-top: 3px double var(--linea); padding-top: 12px; }
+.proponer summary { cursor: pointer; font-weight: 600; font-stretch: 110%; }
+.proponer .anotar { margin-top: 8px; }
+@media (max-width: 820px) {
+  .paz li { grid-template-columns: 1fr auto; }
+  .paz li button { grid-column: 1 / -1; justify-self: start; }
+  .cuota { grid-template-columns: 1fr auto; }
+}
