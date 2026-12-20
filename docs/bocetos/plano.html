@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EnComún, boceto B: el plano de la casa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Spline+Sans+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--fondo:#dfe5ea;--lamina:#eef2f5;--linea:#1d3c78;--tinta:#14213a;--tenue:#4a5874;--debe:#b4431c;--acento:#f2c230;
+--sale:cubic-bezier(.23,1,.32,1)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--fondo);color:var(--tinta);font:16px/1.5 "Archivo",sans-serif;
+background-image:linear-gradient(#1d3c7812 1px,transparent 1px),linear-gradient(90deg,#1d3c7812 1px,transparent 1px);background-size:24px 24px}
+.mono,table{font-family:"Spline Sans Mono",monospace;font-variant-numeric:tabular-nums}
+.marco{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:40px;max-width:1180px;margin:0 auto;padding:32px clamp(16px,4vw,40px) 80px}
+h1{grid-column:1/-1;font-stretch:125%;font-weight:800;font-size:clamp(2rem,6vw,4rem);line-height:.98;text-transform:uppercase;color:var(--linea)}
+h2{font-stretch:110%;font-size:1.05rem;margin:0 0 12px}
+.plano{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:6px;background:var(--linea);padding:6px;aspect-ratio:4/3}
+.cuarto{position:relative;background:var(--lamina);padding:14px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;min-width:0}
+.cuarto>*{position:relative}
+.relleno{position:absolute;inset:0;background:#b4431c24;transform-origin:bottom;transition:transform .28s var(--sale)}
+.cuarto.recibe .relleno{background:#1d3c7824}
+#t-marta{grid-row:1}#t-julian{grid-column:1;grid-row:2}
+#t-ana{grid-column:2;grid-row:1}#t-diego{grid-column:2;grid-row:2}
+.cuarto b{font-stretch:80%;font-size:1.3rem;text-transform:uppercase}
+.saldo{font-size:clamp(.95rem,2.4vw,1.5rem);font-weight:600}
+.debe .saldo{color:var(--debe)} .recibe .saldo{color:var(--linea)}
+aside{display:grid;gap:28px;align-content:start}
+.lamina{background:var(--lamina);border:1.5px solid var(--linea);padding:18px}
+ul{list-style:none;padding:0}
+.lamina li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px dashed #1d3c7866}
+.lamina li .mono{white-space:nowrap}
+form{display:grid;gap:12px}
+label{display:grid;gap:4px;font-size:.85rem;font-weight:600}
+input,select{font:inherit;color:inherit;background:#fff9;border:1.5px solid var(--linea);padding:11px;border-radius:0}
+button{background:var(--acento);color:var(--tinta);border:1.5px solid var(--tinta);padding:13px;font:800 1rem "Archivo";font-stretch:110%;cursor:pointer;transition:transform .14s var(--sale)}
+button:active{transform:scale(.97)}
+:focus-visible{outline:3px solid var(--tinta);outline-offset:2px}
+.previa{color:var(--tenue);font-size:.85rem}
+.libro{grid-column:1/-1;overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+td{padding:10px 12px 10px 0;border-bottom:1px solid #1d3c7840}
+td:last-child{text-align:right;padding-right:0;white-space:nowrap}
+.muestra{grid-column:1/-1;color:var(--tenue);font-size:.85rem}
+@media(max-width:820px){.marco{grid-template-columns:1fr}.plano{aspect-ratio:auto;height:460px;grid-template-columns:1.5fr 1fr}td:first-child{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="marco">
+  <h1>Casa de Teusaquillo</h1>
+  <main>
+    <h2>Cada cuarto ocupa lo que vale la parte de cada quien</h2>
+    <div class="plano" id="plano"></div>
+  </main>
+  <aside>
+    <section class="lamina"><h2>Para quedar a paz</h2><ul id="paz"></ul></section>
+    <section class="lamina">
+      <h2>Anotar</h2>
+      <form id="form">
+        <label>Qué fue<select name="tipo"><option value="gasto">Gasto pagado</option><option value="renta">Renta cobrada</option></select></label>
+        <label>Concepto<input name="concepto" required placeholder="Recibo del agua"></label>
+        <label>Valor en pesos<input name="pesos" inputmode="numeric" required pattern="[0-9]+" placeholder="250000"></label>
+        <label>Quién<select name="por" id="quien"></select></label>
+        <p class="previa" id="previa">Escribe el valor para ver el reparto.</p>
+        <button>Anotar</button>
+      </form>
+    </section>
+  </aside>
+  <section class="libro"><h2>Libro</h2><table><tbody id="filas"></tbody></table></section>
+  <p class="muestra">Boceto con datos de muestra. Las personas y la casa son inventadas.</p>
+</div>
+<script src="cuentas.js"></script>
+<script>
+const C = Cuentas, $ = (s) => document.querySelector(s), lista = [...C.movimientos];
+$("#plano").innerHTML = C.personas.map((p) => `<div class="cuarto" id="t-${p.id}"><div class="relleno"></div><div><b>${p.nombre}</b> <span class="mono">${p.n}/${p.d}</span></div><div><div class="etiqueta"></div><div class="saldo mono"></div></div></div>`).join("");
+$("#quien").innerHTML = C.personas.map((p) => `<option value="${p.id}">${p.nombre}</option>`).join("");
+const limpio = (t) => t.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+
+function pintar() {
+  const s = C.saldos(lista), tope = Math.max(1, ...Object.values(s).map(Math.abs));
+  for (const p of C.personas) {
+    const t = $("#t-" + p.id), v = s[p.id];
+    t.className = "cuarto " + (v < 0 ? "debe" : "recibe");
+    t.querySelector(".etiqueta").textContent = v === 0 ? "A paz" : v < 0 ? "Debe" : "Le deben";
+    t.querySelector(".saldo").textContent = C.plata(v);
+    t.querySelector(".relleno").style.transform = `scaleY(${Math.abs(v) / tope})`;
+  }
+  $("#paz").innerHTML = C.transferencias(s).map((x) => `<li><span>${C.nombre(x.de)} a ${C.nombre(x.a)}</span><span class="mono">${C.plata(x.valor)}</span></li>`).join("") || "<li>Nadie debe nada.</li>";
+  $("#filas").innerHTML = lista.map((m) => `<tr><td>${m.fecha}</td><td>${limpio(m.concepto)}</td><td>${C.nombre(m.por)} ${m.tipo === "gasto" ? "pagó" : "cobró"}</td><td>${C.plata(m.pesos)}</td></tr>`).join("");
+}
+$("#form").oninput = (e) => {
+  const pesos = Number(e.currentTarget.pesos.value);
+  $("#previa").textContent = pesos > 0 && Number.isSafeInteger(pesos)
+    ? Object.entries(C.repartir(pesos, C.personas)).map(([id, v]) => `${C.nombre(id)} ${C.plata(v)}`).join(", ")
+    : "Escribe el valor para ver el reparto.";
+};
+$("#form").onsubmit = (e) => {
+  e.preventDefault();
+  const f = e.currentTarget;
+  lista.push({ fecha: new Date().toISOString().slice(0, 10), tipo: f.tipo.value, concepto: f.concepto.value, pesos: Number(f.pesos.value), por: f.por.value });
+  f.reset();
+  pintar();
+};
+pintar();
+</script>
+</body>
+</html>
