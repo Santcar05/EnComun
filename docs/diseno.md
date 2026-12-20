@@ -50,3 +50,21 @@ Positivo: le deben. Negativo: debe.
 
 ## Criterio de diseño
 Ver `bocetos/`. Se califica con los ocho puntos de la skill 10k-websites, adaptados a una app: meta, ninguno bajo 8.
+
+## Calificación visual final
+Se usaron los ocho criterios de la skill `10k-websites`, adaptados a una aplicación (tipografía y movimiento se juzgan sobre las
+pantallas; la imagen, sobre el plano y las barras como visualización de datos). Es un juicio de diseño, no una certificación.
+
+| Criterio | Nota | Por qué |
+|---|---:|---|
+| Punto de vista | 8 | El plano proporcional que se llena según los saldos no se confunde con una plantilla |
+| Tipografía | 8 | Títulos anchos, cifras en monoespaciada, jerarquía clara |
+| Color | 8 | Azul de plano, ocre solo para deuda y amarillo escaso |
+| Jerarquía | 7 | La página de la casa ya tiene doce secciones: demasiado larga |
+| Imagen | 8 | El plano y la barra de votos son visualizaciones de datos propias |
+| Movimiento | 7 | Entrada escalonada, llenado de cuartos y de la barra; poco más |
+| Móvil | 8 | Sin desborde horizontal; todo se lee y se alcanza |
+| Acabado | 8 | Estados de carga, error y vacío en cada panel |
+| **Total** | **62/80** | La meta (ninguno bajo 8) no se alcanzó en jerarquía ni en movimiento |
+
+La mejora más rentable sería dividir la página de la casa en pestañas (Cuentas, Decisiones, Venta) para bajar la longitud.
