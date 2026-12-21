@@ -27,4 +27,5 @@ Tres piezas, todas con plan gratuito (verifica sus condiciones al momento de des
 - **Soportes en la base:** los archivos adjuntos viven en PostgreSQL (hasta 5 MB cada uno). Con uso real convendría un almacenamiento de objetos.
 - **Límite de intentos en memoria:** vale para una sola instancia; con varias haría falta un almacén compartido (Redis).
 - **Imagen de la API (≈800 MB):** incluye la CLI de Prisma porque aplica las migraciones al arrancar. Separar las migraciones en otro paso la reduciría a la mitad.
+- **Límite de intentos detrás de proxies:** con Vercel delante de Render, la API ve la dirección del proxy y no la de cada persona, así que el límite de intentos de acceso (10 por minuto) se comparte entre todas. Para uso real hay que configurar la confianza en proxies.
 - **Sin correo:** no hay verificación de correo ni recuperación de clave; las invitaciones se comparten copiando un enlace.
