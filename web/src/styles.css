@@ -300,3 +300,6 @@ select { appearance: none; padding-right: 2.2rem; background-image: linear-gradi
   .oferta { flex-direction: column; }
   .oferta .acciones { flex-direction: row; flex-wrap: wrap; }
 }
+
+/* La regla "primera sección sin margen" también alcanzaba al formulario de acceso y lo pegaba al texto de arriba. */
+main > section.acceso { margin-top: 40px; }
