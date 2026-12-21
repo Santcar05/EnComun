@@ -1,0 +1,22 @@
+{
+  "$comment": "Copia este archivo como vercel.json y cambia TU-API.onrender.com por la dirección de tu API en Render. La web y la API quedan bajo el mismo origen, así la cookie de sesión (SameSite=Strict) funciona sin CORS.",
+  "rewrites": [
+    { "source": "/api/:camino*", "destination": "https://encomun-api.onrender.com/api/:camino*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=()" },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        }
+      ]
+    }
+  ]
+}
